@@ -44,12 +44,13 @@ class WhatsAppController(BaseController):
         request: Request,
         whatsapp_service: WhatsAppService = Depends(get_whatsapp_service_webhook),
     ):
+        # ✅ 1. Meta sends JSON, not form data
         try:
             payload = await request.json()
         except Exception:
             raise HTTPException(400, "Invalid JSON payload")
 
-        # Extract message
+        # ✅ 2. Safely extract phone & message from Meta's nested structure
         try:
             entry = payload.get("entry", [{}])[0]
             change = entry.get("changes", [{}])[0]
@@ -57,44 +58,34 @@ class WhatsAppController(BaseController):
             messages = value.get("messages", [])
             
             if not messages:
+                # Could be a status update, ignore safely
                 return JSONResponse({"status": "ignored"})
                 
             phone = messages[0].get("from")
+            message_text = messages[0].get("text", {}).get("body", "")
             
-            # 🔍 Check if it's a button/list reply
-            if messages[0].get("type") == "interactive":
-                interactive = messages[0].get("interactive", {})
-                if interactive.get("type") == "button_reply":
-                    message_text = interactive["button_reply"]["id"]  # e.g., "confirm_yes"
-                elif interactive.get("type") == "list_reply":
-                    message_text = interactive["list_reply"]["id"]  # e.g., "add_case"
-                else:
-                    message_text = ""
-            else:
-                # Regular text message
-                message_text = messages[0].get("text", {}).get("body", "")
-                
         except Exception:
             raise HTTPException(400, "Malformed webhook payload")
 
+        # ✅ 3. Clean phone number
         if not phone:
             raise HTTPException(400, "Missing sender phone")
-        
         phone = phone.replace("whatsapp:", "").strip()
 
-        # Process message
-        reply_payload = await whatsapp_service.handle_message(
+        # ✅ 4. Process logic & get reply
+        reply_text = await whatsapp_service.handle_message(
             phone=phone,
             message=message_text,
         )
 
-        # Send reply
-        if reply_payload:
+        # ✅ 5. SEND REPLY BACK TO USER (Outbound Graph API call)
+        if reply_text:
             await whatsapp_service.send_message_to_user(
                 to_phone=phone,
-                message_payload=reply_payload
+                message=reply_text
             )
 
+        # ✅ 6. Acknowledge receipt to Meta (MUST return 200 within 15s)
         return JSONResponse({"status": "received"})
     
     

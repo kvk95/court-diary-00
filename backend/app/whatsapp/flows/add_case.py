@@ -1,12 +1,11 @@
 # app/whatsapp/flows/add_case.py
 
 from datetime import datetime
-from typing import Any, Dict, Union
 from app.database.models.refm_case_status import RefmCaseStatusConstants
 from app.dtos.cases_dto import CaseCreate, CourtItem
 from app.services.cases_service import CasesService
 from app.whatsapp.session_store import set, clear
-from app.whatsapp.formatter import format_case_confirmation, format_court_selection, format_case_created
+from app.whatsapp.formatter import format_court_selection, format_case_confirmation, format_case_created
 
 
 class AddCaseSteps:
@@ -49,7 +48,7 @@ async def handle_add_case(
     message: str,
     session: dict,
     cases_service: CasesService,
-)  -> Union[str, Dict[str, Any]]:
+) -> str:
     step = session["step"]
     data = session["data"]
 
