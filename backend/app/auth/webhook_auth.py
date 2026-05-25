@@ -15,43 +15,64 @@ async def get_current_user_webhook(
     request: Request,
     session: AsyncSession = Depends(get_session),
 ):
-    data = await request.form()
-    phone = data.get("From", "")
+    # ✅ Meta WhatsApp API sends JSON, not form data
+    try:
+        payload = await request.json()
+        request.state.payload = payload  # 👈 Save payload for downstream handlers
+    except Exception:
+        raise ValidationErrorDetail(
+            code=ErrorCodes.PERMISSION_DENIED,
+            message="Invalid webhook payload"
+        )
+
+    # 🔍 Extract sender phone from Meta's nested structure
+    phone = None
+    try:
+        entry = payload.get("entry", [])
+        if entry:
+            change = entry[0].get("changes", [{}])[0]
+            value = change.get("value", {})
+            messages = value.get("messages", [])
+            if messages:
+                phone = messages[0].get("from")  # Meta uses "from"
+    except Exception:
+        pass
 
     if not phone:
         raise ValidationErrorDetail(
             code=ErrorCodes.NOT_FOUND,
             message="Phone not provided"
         )
-    
+
     # Validate & narrow types
-    if not isinstance(phone, str) or not phone:
-        raise  ValidationErrorDetail(
+    if not isinstance(phone, str) or not phone.strip():
+        raise ValidationErrorDetail(
             code=ErrorCodes.NOT_FOUND,
             message="Phone not valid"
         )
 
-    # normalize
-    phone = normalize_phone(phone=phone)
+    # Normalize
+    phone = normalize_phone(phone.strip())
 
-    # 🔥 get user
+    # 🔥 Get user
     user = await UsersRepository().get_by_phone(
         session=session,
         phone=phone
     )
 
-    if not user:  
-        if len(phone) == 10:
-            phone = "91" + phone
-            user = await UsersRepository().get_by_phone(
+    # Fallback: try adding country code if missing
+    if not user and len(phone) == 10:
+        phone = "91" + phone
+        user = await UsersRepository().get_by_phone(
             session=session,
             phone=phone
         )
-        if not user:
-            raise ValidationErrorDetail(
-                code=ErrorCodes.NOT_FOUND,
-                message="User not found"
-            )
+
+    if not user:
+        raise ValidationErrorDetail(
+            code=ErrorCodes.NOT_FOUND,
+            message="User not found"
+        )
 
     # 🔥 resolve chamber (REUSE SAME LOGIC)
     chamber_id = await resolve_user_chamber(

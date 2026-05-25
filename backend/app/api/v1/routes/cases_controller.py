@@ -95,7 +95,7 @@ class CasesController(BaseController):
         limit: int = Query(PAGINATION_DEFAULT_LIMIT, ge=1, le=500),
         search: Optional[str] = Query(None, description="Search case number, petitioner, respondent"),
         status_code: Optional[str] = Query(None),
-        court_code: Optional[int] = Query(None),
+        court_code: Optional[str] = Query(None),
         petitioner: Optional[str] = Query(None),
         respondent: Optional[str] = Query(None),
         opponent_council: Optional[str] = Query(None),

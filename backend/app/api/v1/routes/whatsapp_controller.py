@@ -1,8 +1,9 @@
 # app/whatsapp/webhook.py
 
 from fastapi import HTTPException, Depends, Request
-from fastapi.responses import PlainTextResponse
+from fastapi.responses import JSONResponse
 
+from app.core.config import settings
 from app.api.v1.routes.base.base_controller import BaseController
 from app.dependencies import (
     get_whatsapp_service_webhook,
@@ -27,7 +28,7 @@ class WhatsAppController(BaseController):
         challenge = request.query_params.get("hub.challenge")
         
         # Check if mode and token are correct
-        if mode == "subscribe" and token == "?cGHd?F;]$+xGh=w_5jP^]xS^9%%jHrO" and challenge:  # ← Use YOUR verify token
+        if mode == "subscribe" and token == settings.META_VALIDATE_TOKEN and challenge:  # ← Use YOUR verify token
             return int(challenge)  # Return the challenge as integer
         else:
             from fastapi import HTTPException
@@ -36,28 +37,55 @@ class WhatsAppController(BaseController):
     @BaseController.get("/hi", summary="Health check")
     async def hi(self):
         return self.success(result="hi")
-
-    @BaseController.post("/whatsapp", summary="WhatsApp webhook (Twilio)")
+    
+    @BaseController.post("/whatsapp", summary="WhatsApp webhook")
     async def whatsapp_webhook(
         self,
         request: Request,
         whatsapp_service: WhatsAppService = Depends(get_whatsapp_service_webhook),
     ):
-        data = await request.form()
+        # ✅ 1. Meta sends JSON, not form data
+        try:
+            payload = await request.json()
+        except Exception:
+            raise HTTPException(400, "Invalid JSON payload")
 
-        phone = data.get("From")
-        message = data.get("Body")
+        # ✅ 2. Safely extract phone & message from Meta's nested structure
+        try:
+            entry = payload.get("entry", [{}])[0]
+            change = entry.get("changes", [{}])[0]
+            value = change.get("value", {})
+            messages = value.get("messages", [])
+            
+            if not messages:
+                # Could be a status update, ignore safely
+                return JSONResponse({"status": "ignored"})
+                
+            phone = messages[0].get("from")
+            message_text = messages[0].get("text", {}).get("body", "")
+            
+        except Exception:
+            raise HTTPException(400, "Malformed webhook payload")
 
-        if not isinstance(phone, str) or not phone:
-            raise HTTPException(400, "Missing or invalid 'From'")
-        if not isinstance(message, str):
-            message = message.strip() if isinstance(message, str) else ""
-
+        # ✅ 3. Clean phone number
+        if not phone:
+            raise HTTPException(400, "Missing sender phone")
         phone = phone.replace("whatsapp:", "").strip()
 
-        reply = await whatsapp_service.handle_message(
+        # ✅ 4. Process logic & get reply
+        reply_text = await whatsapp_service.handle_message(
             phone=phone,
-            message=message,
+            message=message_text,
         )
 
-        return PlainTextResponse(reply)
+        # ✅ 5. SEND REPLY BACK TO USER (Outbound Graph API call)
+        if reply_text:
+            await whatsapp_service.send_message_to_user(
+                to_phone=phone,
+                message=reply_text
+            )
+
+        # ✅ 6. Acknowledge receipt to Meta (MUST return 200 within 15s)
+        return JSONResponse({"status": "received"})
+    
+    

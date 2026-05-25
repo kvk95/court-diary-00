@@ -60,6 +60,12 @@ class Settings(BaseSettings):
 
     UI_URL:str = "http://localhost:8080/"
 
+    #whatsapp
+    META_ACCESS_TOKEN:str = "META_ACCESS_TOKEN"
+    UI_URL:str = "META_PHONE_NUMBER_ID"
+    META_BASE_URL:str = "META_BASE_URL"
+    META_VALIDATE_TOKEN:str = "META_VALIDATE_TOKEN"
+
     # -------------------------------------------------------------------------
     # CORS
     # -------------------------------------------------------------------------
