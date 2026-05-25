@@ -27,7 +27,7 @@ class WhatsAppController(BaseController):
         challenge = request.query_params.get("hub.challenge")
         
         # Check if mode and token are correct
-        if mode == "subscribe" and token == "?cGHd?F;]$+xGh=w_5jP^]xS^9%%jHrO":  # ← Use YOUR verify token
+        if mode == "subscribe" and token == "?cGHd?F;]$+xGh=w_5jP^]xS^9%%jHrO" and challenge:  # ← Use YOUR verify token
             return int(challenge)  # Return the challenge as integer
         else:
             from fastapi import HTTPException
