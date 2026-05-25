@@ -1,3 +1,5 @@
+# app/whatsapp/handler.py
+
 import httpx
 import logging
 from typing import Optional
@@ -14,12 +16,6 @@ from app.whatsapp.flow_registry import FLOW_REGISTRY, START_REGISTRY
 from app.whatsapp.menu_map import MENU_MAP
 from app.whatsapp.session_store import get, clear
 from app.whatsapp.formatter import main_menu
-
-# Flows
-from app.whatsapp.flows.today_hearings import handle_today_hearings
-from app.whatsapp.flows.month_hearings import handle_month_hearings
-from app.whatsapp.flows.upcoming_hearings import handle_upcoming_hearings
-from app.whatsapp.flows.dashboard import handle_dashboard
 
 logger = logging.getLogger(__name__)
 
@@ -39,18 +35,16 @@ class WhatsAppService(BaseSecuredService):
         self.cases_service = cases_service or CasesService(session=session, module_code=module_code)
         self.calendar_service = calendar_service or CalendarService(session=session, module_code=module_code)
         self.dashboard_service = dashboard_service or DashboardService(session=session, module_code=module_code)
-
-        # ✅ Ensure your .env has: META_BASE_URL=https://graph.facebook.com/v25.0/{PHONE_NUMBER_ID}/messages
         self.api_url = settings.META_BASE_URL
 
-    async def handle_message(self, phone: str, message: str) -> str:
-        msg = message.strip()
-        msg_lower = msg.lower()
+    async def handle_message(self, phone: str, message: str) -> dict:
+        """Returns interactive message payload instead of plain text"""
+        msg = message.strip().lower()
 
         # ── Global reset ─────────────────────────────────────
-        if msg_lower in _GLOBAL_COMMANDS:
+        if msg in _GLOBAL_COMMANDS:
             clear(phone)
-            return main_menu()
+            return main_menu()  # Returns dict, not string
 
         session = get(phone)
 
@@ -59,53 +53,66 @@ class WhatsAppService(BaseSecuredService):
             flow = session.get("flow", "")
             handler = FLOW_REGISTRY.get(flow)
             if handler:
-                return await handler(
-                    phone,
-                    msg,
-                    session,
-                    self.cases_service,
-                )
+                result = await handler(phone, msg, session, self.cases_service)
+                # If flow returns string, wrap it in text message
+                if isinstance(result, str):
+                    return {"type": "text", "body": {"text": result}}
+                return result
 
             clear(phone)
             return main_menu()
 
         # ── Start new flow ───────────────────────────────────
-        flow_name = MENU_MAP.get(msg_lower)
+        flow_name = MENU_MAP.get(msg)
         if flow_name:
             starter = START_REGISTRY.get(flow_name)
             if starter:
-                return await starter(phone)
+                result = await starter(phone)
+                if isinstance(result, str):
+                    return {"type": "text", "body": {"text": result}}
+                return result
 
         # ── Non-flow actions ─────────────────────────────────
-        if msg_lower in ("2", "today hearings"):
-            return await handle_today_hearings(self.calendar_service)
-        if msg_lower in ("3", "month hearings"):
-            return await handle_month_hearings(self.calendar_service)
-        if msg_lower in ("4", "upcoming"):
-            return await handle_upcoming_hearings(self.calendar_service)
-        if msg_lower in ("9", "dashboard"):
-            return await handle_dashboard(self.dashboard_service, self.current_user)
+        # For now, return text messages for these
+        # You can upgrade them to interactive later
+        return {"type": "text", "body": {"text": main_menu()}}
 
-        return main_menu()
-
-    async def send_message_to_user(self, to_phone: str, message: str) -> bool:
-        """Outbound message via Meta Graph API"""
+    async def send_message_to_user(self, to_phone: str, message_payload: dict) -> bool:
+        """Sends interactive or text message via Meta Graph API"""
         headers = {
             "Authorization": f"Bearer {settings.META_ACCESS_TOKEN}",
             "Content-Type": "application/json"
         }
-        payload = {
-            "messaging_product": "whatsapp",
-            "to": to_phone,
-            "type": "text",
-            "text": {"body": message}
-        }
+
+        # Build payload based on message type
+        if message_payload.get("type") == "interactive":
+            payload = {
+                "messaging_product": "whatsapp",
+                "to": to_phone,
+                "type": "interactive",
+                "interactive": message_payload
+            }
+        elif message_payload.get("type") == "text":
+            payload = {
+                "messaging_product": "whatsapp",
+                "to": to_phone,
+                "type": "text",
+                "text": message_payload.get("body", {})
+            }
+        else:
+            # Backward compatibility: assume it's an interactive payload
+            payload = {
+                "messaging_product": "whatsapp",
+                "to": to_phone,
+                "type": "interactive",
+                "interactive": message_payload
+            }
 
         try:
             async with httpx.AsyncClient(timeout=10.0) as client:
                 response = await client.post(self.api_url, headers=headers, json=payload)
                 response.raise_for_status()
-                logger.info(f"✅ Sent WhatsApp reply to {to_phone}")
+                logger.info(f"✅ Sent WhatsApp message to {to_phone}")
                 return True
         except httpx.HTTPStatusError as e:
             logger.error(f"❌ Meta API Error: {e.response.status_code} | {e.response.text}")
