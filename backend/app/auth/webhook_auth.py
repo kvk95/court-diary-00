@@ -7,7 +7,6 @@ from app.database.models.refm_modules import RefmModulesEnum
 from app.database.repositories.users_repository import UsersRepository
 from app.services.users_service import UsersService
 from app.core.context import set_request_context
-from app.utils.phone_util import normalize_phone
 from app.validators import ValidationErrorDetail, ErrorCodes
 
 
@@ -15,64 +14,53 @@ async def get_current_user_webhook(
     request: Request,
     session: AsyncSession = Depends(get_session),
 ):
-    # ✅ Meta WhatsApp API sends JSON, not form data
+    # ✅ Parse JSON
     try:
         payload = await request.json()
-        request.state.payload = payload  # 👈 Save payload for downstream handlers
+        request.state.payload = payload
     except Exception:
-        raise ValidationErrorDetail(
-            code=ErrorCodes.PERMISSION_DENIED,
-            message="Invalid webhook payload"
-        )
+        raise ValidationErrorDetail(code=ErrorCodes.PERMISSION_DENIED, message="Invalid webhook payload")
 
-    # 🔍 Extract sender phone from Meta's nested structure
+    # 🔍 Extract phone
     phone = None
     try:
         entry = payload.get("entry", [])
         if entry:
             change = entry[0].get("changes", [{}])[0]
-            value = change.get("value", {})
-            messages = value.get("messages", [])
+            messages = change.get("value", {}).get("messages", [])
             if messages:
-                phone = messages[0].get("from")  # Meta uses "from"
+                phone = messages[0].get("from")
     except Exception:
         pass
 
-    if not phone:
-        raise ValidationErrorDetail(
-            code=ErrorCodes.NOT_FOUND,
-            message="Phone not provided"
-        )
+    if not phone or not isinstance(phone, str) or not phone.strip():
+        raise ValidationErrorDetail(code=ErrorCodes.NOT_FOUND, message="Phone not provided")
 
-    # Validate & narrow types
-    if not isinstance(phone, str) or not phone.strip():
-        raise ValidationErrorDetail(
-            code=ErrorCodes.NOT_FOUND,
-            message="Phone not valid"
-        )
+    # 🧹 Clean raw input
+    raw = phone.replace("whatsapp:", "").strip().lstrip("+")
 
-    # Normalize
-    phone = normalize_phone(phone.strip())
+    # 🔎 Generate DB variants to handle mixed formats (+91... or 10-digit)
+    variants = []
+    if raw.startswith("91") and len(raw) == 12:
+        variants = [f"+{raw}", raw, raw[2:]]  # +91..., 91..., 10-digit
+    elif len(raw) == 10:
+        variants = [f"+91{raw}", raw]         # +91..., 10-digit
+    else:
+        variants = [raw]
 
-    # 🔥 Get user
-    user = await UsersRepository().get_by_phone(
-        session=session,
-        phone=phone
-    )
+    #  Lookup user (tries exact matches first)
+    user = None
+    for p in variants:
+        user = await UsersRepository().get_by_phone(session=session, phone=p)
+        if user:
+            break
 
-    # Fallback: try adding country code if missing
-    if not user and len(phone) == 10:
-        phone = "91" + phone
-        user = await UsersRepository().get_by_phone(
-            session=session,
-            phone=phone
-        )
+    # 🔄 Fallback: legacy 10-digit match (matches your old normalize_phone behavior)
+    if not user:
+        user = await UsersRepository().get_by_phone(session=session, phone=raw[-10:])
 
     if not user:
-        raise ValidationErrorDetail(
-            code=ErrorCodes.NOT_FOUND,
-            message="User not found"
-        )
+        raise ValidationErrorDetail(code=ErrorCodes.NOT_FOUND, message="User not found")
 
     # 🔥 resolve chamber (REUSE SAME LOGIC)
     chamber_id = await resolve_user_chamber(
