@@ -13,6 +13,26 @@ from app.whatsapp.handler import WhatsAppService
 class WhatsAppController(BaseController):
     CONTROLLER_NAME = "webhook"
 
+    @BaseController.get("/whatsapp")
+    async def whatsapp_webhook_verify(
+        self,
+        request: Request):
+        """
+        Meta will send a GET request to verify the webhook
+        """
+        
+        # Get query parameters
+        mode = request.query_params.get("hub.mode")
+        token = request.query_params.get("hub.verify_token")
+        challenge = request.query_params.get("hub.challenge")
+        
+        # Check if mode and token are correct
+        if mode == "subscribe" and token == "?cGHd?F;]$+xGh=w_5jP^]xS^9%%jHrO":  # ← Use YOUR verify token
+            return int(challenge)  # Return the challenge as integer
+        else:
+            from fastapi import HTTPException
+            raise HTTPException(status_code=403, detail="Verification failed")
+
     @BaseController.get("/hi", summary="Health check")
     async def hi(self):
         return self.success(result="hi")
