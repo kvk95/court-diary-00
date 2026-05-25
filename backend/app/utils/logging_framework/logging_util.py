@@ -60,6 +60,7 @@ def mask_sensitive(params, sensitive_keys=None):
         return f"{masked_local}@{domain}"
 
     def mask_phone(value):
+        return value
         digits = re.sub(r'\D', '', str(value))
         return "******" + digits[-4:] if len(digits) >= 4 else "****"
 
