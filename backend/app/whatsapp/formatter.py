@@ -16,7 +16,8 @@ def main_menu() -> str:
         "6. Add Hearing\n"
         "7. Add Note\n"
         "8. Update Case Status\n"
-        "9. Dashboard\n\n"
+        "9. Dashboard\n"
+        "10. List All Cases\n\n"
         "Type *MENU* or *0* anytime to return here"
     )
 
@@ -175,6 +176,39 @@ def format_case_detail(c) -> str:
     return msg
 
 
+# ── List Cases (paginated) ────────────────────────────────────────────────────
+
+def format_cases_page(records: list, paging) -> str:
+    """
+    records : list[CaseListOut]
+    paging  : Paging  (total_pages, total_records, number, first, last)
+    """
+    page        = paging.number
+    total_pages = paging.total_pages
+    total       = paging.total_records
+
+    lines = [f"📁 *Cases* — Page {page}/{total_pages}  ({total} total)\n"]
+
+    for i, c in enumerate(records, 1):
+        line = f"{i}. {c.case_number}\n   {c.petitioner} vs {c.respondent}"
+        if getattr(c, "status_description", None):
+            line += f"\n   🔖 {c.status_description}"
+        if getattr(c, "next_hearing_date", None):
+            line += f"\n   📅 {c.next_hearing_date}"
+        lines.append(line)
+
+    lines.append("\n_Type a number to view full details_")
+    nav = []
+    if not paging.last:
+        nav.append("*N* — next")
+    if not paging.first:
+        nav.append("*P* — previous")
+    if nav:
+        lines.append("_" + "  |  ".join(nav) + "_")
+
+    return "\n".join(lines)
+
+
 # ── Add Hearing ───────────────────────────────────────────────────────────────
 
 def format_hearing_confirmation(data: dict, case_number: str) -> str:
@@ -257,5 +291,4 @@ def format_dashboard(d) -> str:
 
 
 # ── Keep old name for backward compat ─────────────────────────────────────────
-# (add_case.py currently imports format_confirmation)
 format_confirmation = format_case_confirmation
