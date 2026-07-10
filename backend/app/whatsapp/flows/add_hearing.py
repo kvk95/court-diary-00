@@ -108,7 +108,7 @@ async def handle_add_hearing(
 
         payload = HearingCreate(
             case_id=data["case_id"],
-            hearing_date=parse_date(str(data["hearing_date"])),
+            hearing_date=data["hearing_date"],  # already a `date` object — do NOT re-parse it
             status_code=wrefm_cache_instance.default_hearing_status_code,
             purpose_code=data.get("purpose_code"),
             notes=None,

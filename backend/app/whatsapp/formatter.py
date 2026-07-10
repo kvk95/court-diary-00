@@ -17,7 +17,7 @@ def main_menu() -> str:
         "7. Add Note\n"
         "8. Update Case Status\n"
         "9. Dashboard\n\n"
-        "Type *MENU* anytime to return here"
+        "Type *MENU* or *0* anytime to return here"
     )
 
 

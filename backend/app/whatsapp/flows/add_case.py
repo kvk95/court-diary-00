@@ -118,8 +118,7 @@ async def handle_add_case(
             clear(phone)
             return "❌ Cancelled. Type MENU to go back."
 
-        payload = CaseCreate(**data)
-        payload.status_code = RefmCaseStatusConstants.ACTIVE
+        payload = CaseCreate(**data, status_code=RefmCaseStatusConstants.ACTIVE)
 
         await cases_service.cases_add(payload=payload)
         clear(phone)
