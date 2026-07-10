@@ -12,7 +12,7 @@ class SearchCaseSteps:
 
 # ── Start ─────────────────────────────────────────────────────────────────────
 
-async def start_search_case(phone: str) -> str:
+async def start_search_case(phone: str, **_) -> str:
     set(phone, {
         "flow": "search_case",
         "step": SearchCaseSteps.QUERY,

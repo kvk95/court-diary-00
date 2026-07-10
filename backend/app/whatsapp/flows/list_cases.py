@@ -14,22 +14,25 @@ class ListCasesSteps:
 
 # ── Start ─────────────────────────────────────────────────────────────────────
 
-async def start_list_cases(phone: str) -> str:
-    # Initialise session; handler will fetch page 1 on the first real message.
-    # We return the prompt immediately without a DB call so the start is instant.
-    set(phone, {
+async def start_list_cases(phone: str, cases_service=None) -> str:
+    """Fetch page 1 immediately so the user sees results with a single message."""
+    session = {
         "flow":        "list_cases",
         "step":        ListCasesSteps.BROWSE,
-        "page":        0,          # 0 = "not fetched yet"
+        "page":        0,
         "total_pages": 1,
         "records":     [],
-    })
-    return (
-        "📁 *All Cases*\n\n"
-        "Type *N* for next page, *P* for previous, or a number to view details.\n\n"
-        "_Loading page 1..._\n\n"
-        "Reply *GO* to load the first page."
-    )
+    }
+    set(phone, session)
+
+    if cases_service is None:
+        # Fallback: shouldn't happen in normal flow, but avoid a crash
+        return (
+            "📁 *All Cases*\n\n"
+            "Reply *GO* to load the first page."
+        )
+
+    return await _fetch_and_show(phone, session, 1, cases_service)
 
 
 # ── Handle ────────────────────────────────────────────────────────────────────

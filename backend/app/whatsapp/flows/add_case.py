@@ -34,7 +34,7 @@ def parse_date(text: str):
 
 # ── Start ─────────────────────────────────────────────────────────────────────
 
-async def start_add_case(phone: str) -> str:
+async def start_add_case(phone: str, **_) -> str:
     set(phone, {
         "flow": "add_case",
         "step": AddCaseSteps.CASE_NUMBER,

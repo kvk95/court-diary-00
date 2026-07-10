@@ -20,7 +20,7 @@ class UpdateStatusSteps:
 
 # ── Start ─────────────────────────────────────────────────────────────────────
 
-async def start_update_case_status(phone: str) -> str:
+async def start_update_case_status(phone: str, **_) -> str:
     set(phone, {
         "flow": "update_case_status",
         "step": UpdateStatusSteps.SEARCH,

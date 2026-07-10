@@ -19,7 +19,7 @@ class AddNoteSteps:
 
 # ── Start ─────────────────────────────────────────────────────────────────────
 
-async def start_add_note(phone: str) -> str:
+async def start_add_note(phone: str, **_) -> str:
     set(phone, {
         "flow": "add_note",
         "step": AddNoteSteps.SEARCH,

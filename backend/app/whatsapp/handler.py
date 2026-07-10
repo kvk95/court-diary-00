@@ -76,7 +76,7 @@ class WhatsAppService(BaseSecuredService):
         if flow_name:
             starter = START_REGISTRY.get(flow_name)
             if starter:
-                return await starter(phone)
+                return await starter(phone, cases_service=self.cases_service)
 
         # ── Non-flow actions ─────────────────────────────────
         if msg_lower in ("2", "today hearings"):
