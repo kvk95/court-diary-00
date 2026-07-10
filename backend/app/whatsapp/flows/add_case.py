@@ -9,18 +9,20 @@ from app.whatsapp.formatter import format_court_selection, format_case_confirmat
 
 
 class AddCaseSteps:
-    CASE_NUMBER = "case_number"
-    STATE = "state"
-    COURT = "court"
-    PETITIONER = "petitioner"
-    RESPONDENT = "respondent"
+    CASE_NUMBER       = "case_number"
+    STATE             = "state"
+    COURT             = "court"
+    PETITIONER        = "petitioner"
+    RESPONDENT        = "respondent"
     NEXT_HEARING_DATE = "next_hearing_date"
-    CONFIRM = "confirm"
+    CONFIRM           = "confirm"
 
 
 def map_input_to_court(message: str, courts: list[CourtItem]) -> CourtItem | None:
     try:
-        index = int(message) - 1
+        index = int(message.strip()) - 1
+        if index < 0:
+            return None
         return courts[index]
     except (ValueError, IndexError):
         return None
@@ -58,31 +60,33 @@ async def handle_add_case(
             return "❌ Case number is required"
         data["case_number"] = message.strip()
         session["step"] = AddCaseSteps.STATE
-        return "Enter 2-digit state code (e.g. TN, MH, DL)"
+        return "Enter 2-letter state code (e.g. TN, MH, KL, DL)"
 
     # 2. State → fetch courts
     if step == AddCaseSteps.STATE:
-        if not message.strip() or len(message.strip()) != 2:
-            return "❌ Invalid state code. Enter exactly 2 letters (e.g. TN)"
         state = message.strip().upper()
+        if len(state) != 2 or not state.isalpha():
+            return "❌ Enter exactly 2 letters (e.g. TN for Tamil Nadu, KL for Kerala)"
         courts: list[CourtItem] = await cases_service.get_courts(
-            limit=10,
+            limit=20,
             search=None,
             state_code=state,
             court_type_code=None,
         )
         if not courts:
-            return f"❌ No courts found for state '{state}'. Try a different code."
+            return f"❌ No courts found for state '{state}'. Try another code."
         session["courts"] = courts
         session["step"] = AddCaseSteps.COURT
         return format_court_selection(courts)
 
     # 3. Court
     elif step == AddCaseSteps.COURT:
-        court = map_input_to_court(message, session.get("courts", []))
+        courts = session.get("courts", [])
+        court = map_input_to_court(message, courts)
         if not court:
-            return "❌ Invalid selection. Enter a valid number from the list"
+            return f"❌ Enter a number between 1 and {len(courts)}"
         data["court_code"] = court.court_code
+        data["court_name"] = court.court_name   # save name for confirmation display
         session["step"] = AddCaseSteps.PETITIONER
         return "👤 Enter Petitioner Name"
 
@@ -108,7 +112,7 @@ async def handle_add_case(
             try:
                 data["next_hearing_date"] = parse_date(message)
             except ValueError:
-                return "❌ Invalid date. Use DD-MM-YYYY or type SKIP"
+                return "❌ Invalid date format. Use DD-MM-YYYY (e.g. 25-07-2026) or type SKIP"
         session["step"] = AddCaseSteps.CONFIRM
         return format_case_confirmation(data)
 
@@ -118,8 +122,16 @@ async def handle_add_case(
             clear(phone)
             return "❌ Cancelled. Type MENU to go back."
 
-        payload = CaseCreate(**data)
-        payload.status_code = RefmCaseStatusConstants.ACTIVE
+        # Build payload — pass status_code in constructor, never mutate after
+        # (Pydantic v2 frozen models raise on post-init attribute assignment)
+        payload = CaseCreate(
+            case_number=data["case_number"],
+            court_code=data["court_code"],
+            petitioner=data["petitioner"],
+            respondent=data["respondent"],
+            next_hearing_date=data.get("next_hearing_date"),
+            status_code=RefmCaseStatusConstants.ACTIVE,
+        )
 
         await cases_service.cases_add(payload=payload)
         clear(phone)

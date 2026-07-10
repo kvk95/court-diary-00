@@ -33,12 +33,14 @@ def format_court_selection(courts: list[CourtItem]) -> str:
 
 
 def format_case_confirmation(data: dict) -> str:
+    court = data.get("court_name") or data.get("court_code", "N/A")
+    hearing = data.get("next_hearing_date", "Not set")
     return (
         "📄 *Confirm Case*\n\n"
-        f"Case: {data['case_number']}\n"
-        f"Court: {data['court_code']}\n"
+        f"📁 {data['case_number']}\n"
+        f"🏛 {court}\n"
         f"👤 {data['petitioner']} vs {data['respondent']}\n"
-        f"📅 {data.get('next_hearing_date', 'N/A')}\n\n"
+        f"📅 Next hearing: {hearing}\n\n"
         "Reply *YES* to confirm or *NO* to cancel"
     )
 
