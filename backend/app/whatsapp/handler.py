@@ -15,7 +15,7 @@ from app.whatsapp.menu_map import MENU_MAP
 from app.whatsapp.session_store import get, clear
 from app.whatsapp.formatter import main_menu
 
-import app.whatsapp.flows as _ # noqa: F401 — executes flows/__init__.py → registers all flows
+__import__("app.whatsapp.flows") # — executes flows/__init__.py → registers all flows
 
 # Non-flow quick actions
 from app.whatsapp.flows.today_hearings import handle_today_hearings
@@ -24,6 +24,7 @@ from app.whatsapp.flows.upcoming_hearings import handle_upcoming_hearings
 from app.whatsapp.flows.dashboard import handle_dashboard
 
 logger = logging.getLogger(__name__)
+logger.info(f"FLOW_REGISTRY: {list(FLOW_REGISTRY.keys())}")
 
 _GLOBAL_COMMANDS = {"menu", "0", "cancel", "quit", "exit"}
 
