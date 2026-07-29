@@ -1,41 +1,45 @@
 # app/whatsapp/formatter.py
 
 from app.dtos.cases_dto import CourtItem
+from app.whatsapp.ui.response import ResponseType, WhatsAppResponse
 
 
 # ── Main Menu ─────────────────────────────────────────────────────────────────
 
-def main_menu() -> str:
-    return (
-        "👋 *NyaDesk*\n\n"
-        "1. Add Case\n"
-        "2. Today's Hearings\n"
-        "3. This Month's Hearings\n"
-        "4. Upcoming Hearings\n"
-        "5. Search Case\n"
-        "6. Add Hearing\n"
-        "7. Add Note\n"
-        "8. Update Case Status\n"
-        "9. Dashboard\n"
-        "10. List All Cases\n\n"
-        "Type *MENU* or *0* anytime to return here"
+def main_menu() -> WhatsAppResponse:
+    return WhatsAppResponse(
+        response_type=ResponseType.TEXT,
+        text=(
+            "👋 *NyaDesk*\n\n"
+            "1. Add Case\n"
+            "2. Today's Hearings\n"
+            "3. This Month's Hearings\n"
+            "4. Upcoming Hearings\n"
+            "5. Search Case\n"
+            "6. Add Hearing\n"
+            "7. Add Note\n"
+            "8. Update Case Status\n"
+            "9. Dashboard\n"
+            "10. List All Cases\n\n"
+            "Type *MENU* or *0* anytime to return here"
+        )
     )
 
 
 # ── Add Case ──────────────────────────────────────────────────────────────────
 
-def format_court_selection(courts: list[CourtItem]) -> str:
+def format_court_selection(courts: list[CourtItem]) -> WhatsAppResponse:
     msg = "🏛 Select Court:\n\n"
     for i, c in enumerate(courts, 1):
         msg += f"{i}. {c.court_name}\n"
     msg += "\nReply with number"
-    return msg
+    return WhatsAppResponse(response_type=ResponseType.TEXT, text=msg)
 
 
-def format_case_confirmation(data: dict) -> str:
+def format_case_confirmation(data: dict) -> WhatsAppResponse:
     court = data.get("court_name") or data.get("court_code", "N/A")
     hearing = data.get("next_hearing_date", "Not set")
-    return (
+    msg = (
         "📄 *Confirm Case*\n\n"
         f"📁 {data['case_number']}\n"
         f"🏛 {court}\n"
@@ -43,23 +47,25 @@ def format_case_confirmation(data: dict) -> str:
         f"📅 Next hearing: {hearing}\n\n"
         "Reply *YES* to confirm or *NO* to cancel"
     )
+    return WhatsAppResponse(response_type=ResponseType.TEXT, text=msg)
 
 
-def format_case_created(data: dict) -> str:
-    return (
+def format_case_created(data: dict) -> WhatsAppResponse:
+    msg = (
         "✅ *Case Added*\n\n"
         f"📁 {data['case_number']}\n"
         f"👤 {data['petitioner']} vs {data['respondent']}\n"
         f"🏛 {data.get('court_code', '')}\n"
         f"📅 Next hearing: {data.get('next_hearing_date', 'Not set')}"
     )
+    return WhatsAppResponse(response_type=ResponseType.TEXT, text=msg)
 
 
 # ── Calendar / Hearings ───────────────────────────────────────────────────────
 
-def format_today_hearings(events) -> str:
+def format_today_hearings(events) -> WhatsAppResponse:
     if not events:
-        return "📅 No hearings today"
+        return WhatsAppResponse(response_type=ResponseType.TEXT, text="📅 No hearings today")
 
     msg = "📅 *Today's Hearings*\n\n"
     for i, e in enumerate(events, 1):
@@ -73,13 +79,13 @@ def format_today_hearings(events) -> str:
         if e.status_description:
             msg += f"   🔖 {e.status_description}\n"
         msg += "\n"
-    return msg
+    return WhatsAppResponse(response_type=ResponseType.TEXT, text=msg)
 
 
-def format_month_hearings(result) -> str:
+def format_month_hearings(result) -> WhatsAppResponse:
     events = result.events
     if not events:
-        return "📅 No hearings this month"
+        return WhatsAppResponse(response_type=ResponseType.TEXT, text="📅 No hearings this month")
 
     msg = "📅 *This Month's Hearings*\n\n"
     msg += f"Total: {result.total_hearings}\n"
@@ -94,12 +100,12 @@ def format_month_hearings(result) -> str:
         )
     if len(events) > 10:
         msg += f"...and {len(events) - 10} more\n"
-    return msg
+    return WhatsAppResponse(response_type=ResponseType.TEXT, text=msg)
 
 
-def format_upcoming_hearings(events) -> str:
+def format_upcoming_hearings(events) -> WhatsAppResponse:
     if not events:
-        return "📅 No upcoming hearings"
+        return WhatsAppResponse(response_type=ResponseType.TEXT, text="📅 No upcoming hearings")
 
     msg = "📅 *Upcoming Hearings*\n\n"
     for i, e in enumerate(events[:10], 1):
@@ -114,12 +120,12 @@ def format_upcoming_hearings(events) -> str:
         msg += "\n"
     if len(events) > 10:
         msg += f"...and {len(events) - 10} more\n"
-    return msg
+    return WhatsAppResponse(response_type=ResponseType.TEXT, text=msg)
 
 
-def format_range_hearings(events, title: str = "📅 Hearings") -> str:
+def format_range_hearings(events, title: str = "📅 Hearings") -> WhatsAppResponse:
     if not events:
-        return f"{title}\n\nNo hearings found"
+        return WhatsAppResponse(response_type=ResponseType.TEXT, text=f"{title}\n\nNo hearings found")
 
     msg = f"{title}\n\n"
     for i, e in enumerate(events[:10], 1):
@@ -134,15 +140,18 @@ def format_range_hearings(events, title: str = "📅 Hearings") -> str:
         msg += "\n"
     if len(events) > 10:
         msg += f"...and {len(events) - 10} more\n"
-    return msg
+    return WhatsAppResponse(response_type=ResponseType.TEXT, text=msg)
 
 
 # ── Case Search ───────────────────────────────────────────────────────────────
 
-def format_case_search_results(cases: list) -> str:
+def format_case_search_results(cases: list) -> WhatsAppResponse:
     """cases is a list of CaseListOut / CaseQuickHearingOut objects."""
-    if not cases:
-        return "🔍 No cases found. Try a different search term."
+    if not cases:        
+        return WhatsAppResponse(
+                    response_type=ResponseType.TEXT,
+                    text="🔍 No cases found. Try a different search term."
+                )
 
     msg = "🔍 *Search Results*\n\n"
     for i, c in enumerate(cases, 1):
@@ -154,10 +163,13 @@ def format_case_search_results(cases: list) -> str:
             msg += f"   🔖 {c.status_description}\n"
         msg += "\n"
     msg += "Reply with number to view details"
-    return msg
+    return WhatsAppResponse(
+                    response_type=ResponseType.TEXT,
+                    text=msg
+                )
 
 
-def format_case_detail(c) -> str:
+def format_case_detail(c) -> WhatsAppResponse:
     """c is a CaseDetailOut object."""
     msg = (
         f"📁 *{c.case_number}*\n\n"
@@ -175,16 +187,12 @@ def format_case_detail(c) -> str:
         f"Notes: {c.total_notes}  "
         f"Clients: {c.linked_clients}\n"
     )
-    return msg
+    return WhatsAppResponse(response_type=ResponseType.TEXT, text=msg)
 
 
 # ── List Cases (paginated) ────────────────────────────────────────────────────
 
-def format_cases_page(records: list, paging) -> str:
-    """
-    records : list[CaseListOut]
-    paging  : Paging  (total_pages, total_records, number, first, last)
-    """
+def format_cases_page(records: list, paging) -> WhatsAppResponse:
     page        = paging.number
     total_pages = paging.total_pages
     total       = paging.total_records
@@ -208,62 +216,71 @@ def format_cases_page(records: list, paging) -> str:
     if nav:
         lines.append("_" + "  |  ".join(nav) + "_")
 
-    return "\n".join(lines)
+    return WhatsAppResponse(response_type=ResponseType.TEXT, text="\n".join(lines))
 
 
 # ── Add Hearing ───────────────────────────────────────────────────────────────
 
-def format_hearing_confirmation(data: dict, case_number: str) -> str:
-    return (
+def format_hearing_confirmation(data: dict, case_number: str) -> WhatsAppResponse:
+    msg = (
         "📅 *Confirm Hearing*\n\n"
         f"Case: {case_number}\n"
         f"Date: {data['hearing_date']}\n"
         f"Purpose: {data.get('purpose_description', 'Not set')}\n\n"
         "Reply *YES* to confirm or *NO* to cancel"
     )
+    return WhatsAppResponse(response_type=ResponseType.TEXT, text=msg)
 
 
-def format_hearing_created(case_number: str, hearing_date) -> str:
-    return (
+def format_hearing_created(case_number: str, hearing_date) -> WhatsAppResponse:
+    msg = (
         "✅ *Hearing Added*\n\n"
         f"📁 {case_number}\n"
         f"📅 {hearing_date}"
     )
+    return WhatsAppResponse(response_type=ResponseType.TEXT, text=msg)
 
 
 # ── Add Note ──────────────────────────────────────────────────────────────────
 
-def format_note_confirmation(case_number: str, note_text: str) -> str:
+def format_note_confirmation(case_number: str, note_text: str) -> WhatsAppResponse:
     preview = note_text[:100] + ("..." if len(note_text) > 100 else "")
-    return (
+    msg = (
         "📝 *Confirm Note*\n\n"
         f"Case: {case_number}\n"
         f"Note: {preview}\n\n"
         "Reply *YES* to save or *NO* to cancel"
     )
+    return WhatsAppResponse(response_type=ResponseType.TEXT, text=msg)
 
 
-def format_note_created(case_number: str) -> str:
-    return f"✅ Note saved for *{case_number}*"
+def format_note_created(case_number: str) -> WhatsAppResponse:
+    return WhatsAppResponse(
+        response_type=ResponseType.TEXT,
+        text=f"✅ Note saved for *{case_number}*"
+    )
 
 
 # ── Update Case Status ────────────────────────────────────────────────────────
 
-def format_status_confirmation(case_number: str, new_status: str) -> str:
-    return (
+def format_status_confirmation(case_number: str, new_status: str) -> WhatsAppResponse:
+    msg = (
         f"Update *{case_number}* status to *{new_status}*?\n\n"
         "Reply *YES* to confirm or *NO* to cancel"
     )
+    return WhatsAppResponse(response_type=ResponseType.TEXT, text=msg)
 
 
-def format_status_updated(case_number: str, new_status: str) -> str:
-    return f"✅ *{case_number}* status updated to *{new_status}*"
+def format_status_updated(case_number: str, new_status: str) -> WhatsAppResponse:
+    return WhatsAppResponse(
+        response_type=ResponseType.TEXT,
+        text=f"✅ *{case_number}* status updated to *{new_status}*"
+    )
 
 
 # ── Dashboard ─────────────────────────────────────────────────────────────────
 
-def format_dashboard(d) -> str:
-    """d is a MainDashboardOut object."""
+def format_dashboard(d) -> WhatsAppResponse:
     msg = (
         f"👋 *{d.greeting}, {d.user_first_name}*\n\n"
         f"📁 Active cases: {d.active_cases_count}\n"
@@ -289,8 +306,4 @@ def format_dashboard(d) -> str:
         for h in d.tomorrows_hearings[:5]:
             msg += f"  • {h.case_number} — {h.petitioner} vs {h.respondent}\n"
 
-    return msg
-
-
-# ── Keep old name for backward compat ─────────────────────────────────────────
-format_confirmation = format_case_confirmation
+    return WhatsAppResponse(response_type=ResponseType.TEXT, text=msg)

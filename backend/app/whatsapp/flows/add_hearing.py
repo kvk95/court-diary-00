@@ -10,6 +10,7 @@ from app.whatsapp.formatter import (
     format_hearing_confirmation,
     format_hearing_created,
 )
+from app.whatsapp.ui.response import ResponseType, WhatsAppResponse
 
 
 class AddHearingSteps:
@@ -22,13 +23,16 @@ class AddHearingSteps:
 
 # ── Start ─────────────────────────────────────────────────────────────────────
 
-async def start_add_hearing(phone: str, **_) -> str:
+async def start_add_hearing(phone: str, **_) -> WhatsAppResponse:
     set(phone, {
         "flow": "add_hearing",
         "step": AddHearingSteps.SEARCH,
         "data": {}
     })
-    return "📅 *Add Hearing*\n\n🔍 Enter case number or party name"
+    return WhatsAppResponse(
+        response_type=ResponseType.TEXT,
+        text="📅 *Add Hearing*\n\n🔍 Enter case number or party name"
+    )
 
 
 # ── Handle ────────────────────────────────────────────────────────────────────
@@ -38,7 +42,7 @@ async def handle_add_hearing(
     message: str,
     session: dict,
     cases_service: CasesService,
-) -> str:
+) -> WhatsAppResponse:
     step = session["step"]
     data = session["data"]
 
@@ -46,11 +50,17 @@ async def handle_add_hearing(
     if step == AddHearingSteps.SEARCH:
         query = message.strip()
         if not query:
-            return "❌ Please enter a case number or party name"
+            return WhatsAppResponse(
+                response_type=ResponseType.TEXT,
+                text="❌ Please enter a case number or party name"
+            )
 
         results = await cases_service.list_cases_for_quick_hearing(search=query, limit=8)
         if not results:
-            return "🔍 No cases found. Try a different search term."
+            return WhatsAppResponse(
+                response_type=ResponseType.TEXT,
+                text="🔍 No cases found. Try a different search term."
+            )
 
         set_search_results(phone, [
             {"case_id": c.case_id, "case_number": c.case_number, "label": f"{c.case_number} — {c.petitioner} vs {c.respondent}"}
@@ -64,25 +74,34 @@ async def handle_add_hearing(
         picked = pick_search_result(phone, message)
         if not picked:
             total = len(session.get("search_results", []))
-            return f"❌ Enter a number between 1 and {total}"
+            return WhatsAppResponse(
+                response_type=ResponseType.TEXT,
+                text=f"❌ Enter a number between 1 and {total}"
+            )
 
         data["case_id"] = picked["case_id"]
         data["case_number"] = picked["case_number"]
         session["step"] = AddHearingSteps.DATE
-        return f"📁 *{picked['case_number']}*\n\n📅 Enter hearing date (DD-MM-YYYY)"
+        return WhatsAppResponse(
+            response_type=ResponseType.TEXT,
+            text=f"📁 *{picked['case_number']}*\n\n📅 Enter hearing date (DD-MM-YYYY)"
+        )
 
     # 3. Hearing date
     elif step == AddHearingSteps.DATE:
         try:
             data["hearing_date"] = parse_date(message)
         except ValueError:
-            return "❌ Invalid date. Use DD-MM-YYYY (e.g. 15-06-2025)"
+            return WhatsAppResponse(
+                response_type=ResponseType.TEXT,
+                text="❌ Invalid date. Use DD-MM-YYYY (e.g. 15-06-2025)"
+            )
 
         # Show purpose menu if available, otherwise skip straight to confirm
         purpose_menu = wrefm_cache_instance.format_hearing_purpose_menu()
         if purpose_menu:
             session["step"] = AddHearingSteps.PURPOSE
-            return purpose_menu
+            WhatsAppResponse(response_type=ResponseType.TEXT, text=purpose_menu)
         else:
             # No purposes loaded — skip to confirm
             session["step"] = AddHearingSteps.CONFIRM
@@ -93,7 +112,10 @@ async def handle_add_hearing(
         if message.strip().lower() != "skip":
             picked = wrefm_cache_instance.pick_hearing_purpose(message)
             if not picked:
-                return f"❌ Invalid selection. Enter a number from the list or type SKIP"
+                return WhatsAppResponse(
+                    response_type=ResponseType.TEXT,
+                    text="❌ Invalid selection. Enter a number from the list or type SKIP"
+                )
             data["purpose_code"] = picked["code"]
             data["purpose_description"] = picked["description"]
 
@@ -104,7 +126,10 @@ async def handle_add_hearing(
     elif step == AddHearingSteps.CONFIRM:
         if message.strip().lower() not in ["yes", "y"]:
             clear(phone)
-            return "❌ Cancelled. Type MENU to go back."
+            return WhatsAppResponse(
+                response_type=ResponseType.TEXT,
+                text="❌ Cancelled. Type MENU to go back."
+            )
 
         payload = HearingCreate(
             case_id=data["case_id"],
@@ -122,4 +147,7 @@ async def handle_add_hearing(
         return format_hearing_created(case_number, hearing_date)
 
     clear(phone)
-    return "❌ Something went wrong. Type MENU to restart."
+    return WhatsAppResponse(
+        response_type=ResponseType.TEXT,
+        text="❌ Something went wrong. Type MENU to restart."
+    )

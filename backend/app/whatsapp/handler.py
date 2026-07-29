@@ -14,6 +14,7 @@ from app.whatsapp.flow_registry import FLOW_REGISTRY, START_REGISTRY
 from app.whatsapp.menu_map import MENU_MAP
 from app.whatsapp.session_store import get, clear
 from app.whatsapp.formatter import main_menu
+from app.whatsapp.ui.response import ResponseType, WhatsAppResponse
 
 __import__("app.whatsapp.flows") # — executes flows/__init__.py → registers all flows
 
@@ -46,7 +47,7 @@ class WhatsAppService(BaseSecuredService):
         # ✅ Ensure your .env has: META_BASE_URL=https://graph.facebook.com/v25.0/{PHONE_NUMBER_ID}/messages
         self.api_url = settings.META_BASE_URL
 
-    async def handle_message(self, phone: str, message: str) -> str:
+    async def handle_message(self, phone: str, message: str) -> WhatsAppResponse:
         msg = message.strip()
         msg_lower = msg.lower()
 
@@ -103,7 +104,7 @@ class WhatsAppService(BaseSecuredService):
 
         return main_menu()
 
-    async def send_message_to_user(self, to_phone: str, message: str) -> bool:
+    async def send_text(self, to_phone: str, message: str) -> bool:
         """Outbound message via Meta Graph API"""
         headers = {
             "Authorization": f"Bearer {settings.META_ACCESS_TOKEN}",
@@ -127,4 +128,135 @@ class WhatsAppService(BaseSecuredService):
             return False
         except Exception as e:
             logger.error(f"❌ Failed to send WhatsApp message: {e}")
+            return False
+
+    async def send_response(
+        self,
+        to_phone: str,
+        response: WhatsAppResponse,
+    ) -> bool:
+
+        match response.response_type:
+
+            case ResponseType.TEXT:
+                return await self.send_text(
+                    to_phone,
+                    response.text,
+                )
+
+            case ResponseType.BUTTONS:
+                return await self.send_buttons(
+                    to_phone,
+                    response,
+                )
+
+            case ResponseType.LIST:
+                return await self.send_list(
+                    to_phone,
+                    response,
+                )
+
+        return False
+
+    async def send_buttons(
+        self,
+        to_phone: str,
+        response: WhatsAppResponse,
+    ) -> bool:
+
+        headers = {
+            "Authorization": f"Bearer {settings.META_ACCESS_TOKEN}",
+            "Content-Type": "application/json",
+        }
+
+        payload = {
+            "messaging_product": "whatsapp",
+            "to": to_phone,
+            "type": "interactive",
+            "interactive": {
+                "type": "button",
+                "body": {
+                    "text": response.text
+                },
+                "action": {
+                    "buttons": [
+                        {
+                            "type": "reply",
+                            "reply": {
+                                "id": b.id,
+                                "title": b.title
+                            }
+                        }
+                        for b in response.buttons[:3]
+                    ]
+                }
+            }
+        }
+
+        try:
+            async with httpx.AsyncClient(timeout=10) as client:
+                r = await client.post(
+                    self.api_url,
+                    headers=headers,
+                    json=payload
+                )
+                r.raise_for_status()
+                return True
+
+        except Exception:
+            logger.exception("Failed sending buttons")
+            return False
+
+    async def send_list(
+        self,
+        to_phone: str,
+        response: WhatsAppResponse,
+    ) -> bool:
+
+        headers = {
+            "Authorization": f"Bearer {settings.META_ACCESS_TOKEN}",
+            "Content-Type": "application/json",
+        }
+
+        payload = {
+            "messaging_product": "whatsapp",
+            "to": to_phone,
+            "type": "interactive",
+            "interactive": {
+                "type": "list",
+                "body": {
+                    "text": response.text
+                },
+                "action": {
+                    "button": response.button_text,
+                    "sections": [
+                        {
+                            "title": section.title,
+                            "rows": [
+                                {
+                                    "id": row.id,
+                                    "title": row.title,
+                                    "description": row.description
+                                }
+                                for row in section.rows
+                            ]
+                        }
+                        for section in response.sections
+                    ]
+                }
+            }
+        }
+
+        try:
+            async with httpx.AsyncClient(timeout=10) as client:
+                r = await client.post(
+                    self.api_url,
+                    headers=headers,
+                    json=payload
+                )
+                r.raise_for_status()
+                return True
+
+        except Exception:
+            logger.exception("Failed sending list")
             return False

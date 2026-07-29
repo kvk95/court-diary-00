@@ -3,6 +3,7 @@
 from app.services.cases_service import CasesService
 from app.whatsapp.session_store import set, clear
 from app.whatsapp.formatter import format_case_detail, format_cases_page
+from app.whatsapp.ui.response import ResponseType, WhatsAppResponse
 
 PAGE_SIZE = 5
 
@@ -14,8 +15,8 @@ class ListCasesSteps:
 
 # ── Start ─────────────────────────────────────────────────────────────────────
 
-async def start_list_cases(phone: str, cases_service=None) -> str:
-    """Fetch page 1 immediately so the user sees results with a single message."""
+async def start_list_cases(phone: str, cases_service=None) -> WhatsAppResponse:
+    """Initialize session and show first page immediately."""
     session = {
         "flow":        "list_cases",
         "step":        ListCasesSteps.BROWSE,
@@ -27,10 +28,8 @@ async def start_list_cases(phone: str, cases_service=None) -> str:
 
     if cases_service is None:
         # Fallback: shouldn't happen in normal flow, but avoid a crash
-        return (
-            "📁 *All Cases*\n\n"
-            "Reply *GO* to load the first page."
-        )
+        msg = "📁 *All Cases*\n\n Reply *GO* to load the first page."
+        return WhatsAppResponse(response_type=ResponseType.TEXT, text=msg)
 
     return await _fetch_and_show(phone, session, 1, cases_service)
 
@@ -42,7 +41,7 @@ async def handle_list_cases(
     message: str,
     session: dict,
     cases_service: CasesService,
-) -> str:
+) -> WhatsAppResponse:
     step = session["step"]
     msg  = message.strip().lower()
 
@@ -57,12 +56,18 @@ async def handle_list_cases(
 
         if msg in ("n", "next"):
             if current_page >= total_pages:
-                return f"📄 Already on the last page ({current_page}/{total_pages})."
+                return WhatsAppResponse(
+                    response_type=ResponseType.TEXT,
+                    text=f"📄 Already on the last page ({current_page}/{total_pages})."
+                )
             return await _fetch_and_show(phone, session, current_page + 1, cases_service)
 
         if msg in ("p", "prev", "previous", "b", "back"):
             if current_page <= 1:
-                return "📄 Already on the first page."
+                return WhatsAppResponse(
+                    response_type=ResponseType.TEXT,
+                    text="📄 Already on the first page."
+                )
             return await _fetch_and_show(phone, session, current_page - 1, cases_service)
 
         # Number → open case detail
@@ -74,12 +79,18 @@ async def handle_list_cases(
         except (ValueError, TypeError):
             nav = "N/P" if total_pages > 1 else ""
             hint = f", *{nav}* to change page" if nav else ""
-            return f"❌ Enter a number (1–{len(records)}){hint}."
+            return WhatsAppResponse(
+                response_type=ResponseType.TEXT,
+                text=f"❌ Enter a number (1–{len(records)}){hint}."
+            )
 
         picked = records[idx]
         case   = await cases_service.cases_get_by_id(case_id=picked["case_id"])
         session["step"] = ListCasesSteps.DETAIL
-        return format_case_detail(case) + "\n\n_Reply *B* to return to the list_"
+        return WhatsAppResponse(
+            response_type=ResponseType.TEXT,
+            text=format_case_detail(case).text + "\n\n_Reply *B* to return to the list_"
+        )
 
     # ── Detail — back to list ─────────────────────────────────────────────────
     if step == ListCasesSteps.DETAIL:
@@ -87,10 +98,16 @@ async def handle_list_cases(
             session["step"] = ListCasesSteps.BROWSE
             # Re-show the current page (no extra DB call — records still in session)
             return _render_current_page(session)
-        return "_Reply *B* to return to the list, or type *MENU* to start over._"
+        return WhatsAppResponse(
+            response_type=ResponseType.TEXT,
+            text="_Reply *B* to return to the list, or type *MENU* to start over._"
+        )
 
     clear(phone)
-    return "❌ Something went wrong. Type MENU to restart."
+    return WhatsAppResponse(
+        response_type=ResponseType.TEXT,
+        text="❌ Something went wrong. Type MENU to restart."
+    )
 
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
@@ -100,7 +117,7 @@ async def _fetch_and_show(
     session: dict,
     page: int,
     cases_service: CasesService,
-) -> str:
+) -> WhatsAppResponse:
     result  = await cases_service.cases_get_paged(
         page=page,
         limit=PAGE_SIZE,
@@ -112,11 +129,17 @@ async def _fetch_and_show(
     if not records:
         if page == 1:
             clear(phone)
-            return "📁 No cases found.\n\nType *MENU* to go back."
+            return WhatsAppResponse(
+                response_type=ResponseType.TEXT,
+                text="📁 No cases found.\n\nType *MENU* to go back."
+            )
         # Edge case: jumped past last page
-        return f"📄 No records on page {page}. Type *P* to go back."
+        return WhatsAppResponse(
+            response_type=ResponseType.TEXT,
+            text=f"📄 No records on page {page}. Type *P* to go back."
+        )
 
-    # Update session in-place (keeps the same dict object handler.py holds)
+    # Update session in-place
     session.update({
         "step":        ListCasesSteps.BROWSE,
         "page":        paging.number,
@@ -127,18 +150,20 @@ async def _fetch_and_show(
         ],
     })
 
-    from app.whatsapp.formatter import format_cases_page
     return format_cases_page(records, paging)
 
 
-def _render_current_page(session: dict) -> str:
+def _render_current_page(session: dict) -> WhatsAppResponse:
     """Re-render the current page from session data without a DB call."""
     records     = session.get("records", [])
     page        = session.get("page", 1)
     total_pages = session.get("total_pages", 1)
 
     if not records:
-        return "📁 No cases.\n\nType *MENU* to go back."
+        return WhatsAppResponse(
+            response_type=ResponseType.TEXT,
+            text="📁 No cases.\n\nType *MENU* to go back."
+        )
 
     lines = [f"📁 *Cases* — Page {page}/{total_pages}\n"]
     for i, r in enumerate(records, 1):
@@ -148,4 +173,8 @@ def _render_current_page(session: dict) -> str:
         lines.append("_N — next page_")
     if page > 1:
         lines.append("_P — previous page_")
-    return "\n".join(lines)
+
+    return WhatsAppResponse(
+        response_type=ResponseType.TEXT,
+        text="\n".join(lines)
+    )

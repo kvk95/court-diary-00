@@ -2,7 +2,9 @@
 
 from typing import Callable, Awaitable
 
-FlowHandler = Callable[..., Awaitable[str]]
+from app.whatsapp.ui.response import WhatsAppResponse
+
+FlowHandler = Callable[..., Awaitable[WhatsAppResponse]]
 
 FLOW_REGISTRY: dict[str, FlowHandler] = {}
 START_REGISTRY: dict[str, FlowHandler] = {}

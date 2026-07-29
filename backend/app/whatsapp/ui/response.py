@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import List, Optional
+from typing import List
 
 
 class ResponseType(str, Enum):
@@ -35,8 +35,8 @@ class WhatsAppResponse:
     response_type: ResponseType
     text: str
 
-    buttons: Optional[List[Button]] = field(default_factory=list)
+    buttons: List[Button] = field(default_factory=list)
 
     button_text: str = "Choose"
 
-    sections: Optional[List[ListSection]] = field(default_factory=list)
+    sections: List[ListSection] = field(default_factory=list)

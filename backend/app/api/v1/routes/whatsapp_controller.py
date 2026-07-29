@@ -73,16 +73,16 @@ class WhatsAppController(BaseController):
         phone = phone.replace("whatsapp:", "").strip()
 
         # ✅ 4. Process logic & get reply
-        reply_text = await whatsapp_service.handle_message(
+        whatsapp_response = await whatsapp_service.handle_message(
             phone=phone,
             message=message_text,
         )
 
         # ✅ 5. SEND REPLY BACK TO USER (Outbound Graph API call)
-        if reply_text:
-            await whatsapp_service.send_message_to_user(
+        if whatsapp_response:
+            await whatsapp_service.send_response(
                 to_phone=phone,
-                message=reply_text
+                response=whatsapp_response
             )
 
         # ✅ 6. Acknowledge receipt to Meta (MUST return 200 within 15s)
