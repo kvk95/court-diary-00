@@ -57,6 +57,10 @@ class WhatsAppService(BaseSecuredService):
 
         session = get(phone)
 
+        logger.info("PHONE=%s", phone)
+        logger.info("SESSION=%s", session)
+        logger.info("MESSAGE=%s", msg)
+
         # ── Active flow ─────────────────────────────────────
         if session:
             flow = session.get("flow", "")
@@ -70,6 +74,8 @@ class WhatsAppService(BaseSecuredService):
                 )
 
             clear(phone)
+            logger.info("FLOW=%s", session.get("flow") if session else None)
+            logger.info("STEP=%s", session.get("step") if session else None)
             return main_menu()
 
         # ── Start new flow ───────────────────────────────────
