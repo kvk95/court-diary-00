@@ -64,14 +64,20 @@ class WhatsAppService(BaseSecuredService):
         # ── Active flow ─────────────────────────────────────
         if session:
             flow = session.get("flow", "")
+            logger.info("FLOW    : %s", flow)
             handler = FLOW_REGISTRY.get(flow)
             if handler:
-                return await handler(
-                    phone,
-                    msg,
-                    session,
-                    self.cases_service,
-                )
+                logger.info("HANDLER : %s", handler.__name__ if handler else None)
+                try:
+                    return await handler(
+                        phone,
+                        msg,
+                        session,
+                        self.cases_service,
+                    )
+                except Exception:
+                    logger.exception("Flow crashed")
+                    raise
 
             clear(phone)
             logger.info("FLOW=%s", session.get("flow") if session else None)

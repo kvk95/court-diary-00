@@ -1,5 +1,7 @@
 # app/whatsapp/flows/add_note.py
 
+import logging
+
 from app.dtos.cases_dto import CaseNoteCreate
 from app.services.cases_service import CasesService
 from app.whatsapp.session_store import set, clear, set_search_results, pick_search_result
@@ -9,6 +11,7 @@ from app.whatsapp.formatter import (
     format_note_created,
 )
 
+logger = logging.getLogger(__name__)
 
 class AddNoteSteps:
     SEARCH = "search"
@@ -39,8 +42,16 @@ async def handle_add_note(
     step = session["step"]
     data = session["data"]
 
+    logger.info(
+        "ADD_NOTE step=%s message=%s data=%s",
+        session["step"],
+        message,
+        session["data"]
+    )
+
     # 1. Search for case
     if step == AddNoteSteps.SEARCH:
+        logger.info("SEARCH")
         query = message.strip()
         if not query:
             return "❌ Please enter a case number or party name"
@@ -58,6 +69,7 @@ async def handle_add_note(
 
     # 2. Pick case
     elif step == AddNoteSteps.PICK_CASE:
+        logger.info("PICK_CASE")
         picked = pick_search_result(phone, message)
         if not picked:
             total = len(session.get("search_results", []))
@@ -70,6 +82,7 @@ async def handle_add_note(
 
     # 3. Note text
     elif step == AddNoteSteps.NOTE_TEXT:
+        logger.info("NOTE_TEXT")
         note_text = message.strip()
         if not note_text:
             return "❌ Note cannot be empty"
@@ -82,6 +95,7 @@ async def handle_add_note(
 
     # 4. Confirm
     elif step == AddNoteSteps.CONFIRM:
+        logger.info("CONFIRM")
         if message.strip().lower() not in ["yes", "y"]:
             clear(phone)
             return "❌ Cancelled. Type MENU to go back."
