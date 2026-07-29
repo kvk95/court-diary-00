@@ -1,7 +1,6 @@
 from datetime import datetime
 from typing import Optional
 
-from passlib.utils import generate_password
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database.cache.refm_cache import RefmCache, RefmData
@@ -28,7 +27,7 @@ from app.dtos.users_dto import UserCreateBasic, UserCreateoAuth, UserEmailIn, Us
 from app.services.chamber_service import ChamberService
 from app.services.email_link_service import EmailLinkService
 from app.services.image_service import ImageService
-from app.utils.security import hash_password
+from app.utils.security import hash_password, generate_password
 from app.validators import aggregate_errors
 from app.validators.error_codes import ErrorCodes
 from app.validators.field_validations import FieldValidator
