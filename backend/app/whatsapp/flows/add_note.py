@@ -10,6 +10,8 @@ from app.whatsapp.formatter import (
     format_note_confirmation,
     format_note_created,
 )
+from app.whatsapp.ui.response import ResponseType, WhatsAppResponse
+from app.whatsapp.ui.navigation import menu_cancel
 
 logger = logging.getLogger(__name__)
 
@@ -22,13 +24,21 @@ class AddNoteSteps:
 
 # ── Start ─────────────────────────────────────────────────────────────────────
 
-async def start_add_note(phone: str, **_) -> str:
+async def start_add_note(phone: str, **_) -> WhatsAppResponse:
     set(phone, {
         "flow": "add_note",
         "step": AddNoteSteps.SEARCH,
         "data": {}
     })
-    return "📝 *Add Note*\n\n🔍 Enter case number or party name"
+    return WhatsAppResponse(
+            response_type=ResponseType.BUTTONS,
+            text="""
+            📝 Add Note
+
+            🔍 Enter case number or party name
+            """,
+            buttons=menu_cancel()
+        )
 
 
 # ── Handle ────────────────────────────────────────────────────────────────────
