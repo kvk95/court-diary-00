@@ -1,28 +1,49 @@
 # app/whatsapp/formatter.py
 
 from app.dtos.cases_dto import CourtItem
-from app.whatsapp.ui.response import ResponseType, WhatsAppResponse
+from app.whatsapp.ui.response import (
+    WhatsAppResponse,
+    ResponseType,
+    ListSection,
+    ListRow,
+)
 
 
 # ── Main Menu ─────────────────────────────────────────────────────────────────
 
 def main_menu() -> WhatsAppResponse:
+
     return WhatsAppResponse(
-        response_type=ResponseType.TEXT,
-        text=(
-            "👋 *NyaDesk*\n\n"
-            "1. Add Case\n"
-            "2. Today's Hearings\n"
-            "3. This Month's Hearings\n"
-            "4. Upcoming Hearings\n"
-            "5. Search Case\n"
-            "6. Add Hearing\n"
-            "7. Add Note\n"
-            "8. Update Case Status\n"
-            "9. Dashboard\n"
-            "10. List All Cases\n\n"
-            "Type *MENU* or *0* anytime to return here"
-        )
+        response_type=ResponseType.LIST,
+        text="👋 Welcome to NyaDesk\n\nChoose an option",
+        button_text="Open Menu",
+        sections=[
+            ListSection(
+                title="📂 Cases",
+                rows=[
+                    ListRow("menu_add_case", "➕ Add Case"),
+                    ListRow("menu_search_case", "🔍 Search Case"),
+                    ListRow("menu_list_cases", "📋 List All Cases"),
+                    ListRow("menu_update_status", "✏️ Update Status"),
+                ],
+            ),
+            ListSection(
+                title="📅 Hearings",
+                rows=[
+                    ListRow("menu_today", "📅 Today's Hearings"),
+                    ListRow("menu_month", "📆 This Month"),
+                    ListRow("menu_upcoming", "⏳ Upcoming"),
+                    ListRow("menu_add_hearing", "➕ Add Hearing"),
+                ],
+            ),
+            ListSection(
+                title="📝 Notes & Reports",
+                rows=[
+                    ListRow("menu_add_note", "📝 Add Note"),
+                    ListRow("menu_dashboard", "📊 Dashboard"),
+                ],
+            ),
+        ],
     )
 
 

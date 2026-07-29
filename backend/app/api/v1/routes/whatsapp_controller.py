@@ -61,8 +61,27 @@ class WhatsAppController(BaseController):
                 # Could be a status update, ignore safely
                 return JSONResponse({"status": "ignored"})
                 
-            phone = messages[0].get("from")
-            message_text = messages[0].get("text", {}).get("body", "")
+            msg = messages[0]
+
+            phone = msg.get("from")
+
+            message_text = ""
+
+            # Plain text message
+            if "text" in msg:
+                message_text = msg["text"]["body"]
+
+            # Reply Button
+            elif "interactive" in msg and msg["interactive"]["type"] == "button_reply":
+                message_text = msg["interactive"]["button_reply"]["id"]
+
+            # List selection
+            elif "interactive" in msg and msg["interactive"]["type"] == "list_reply":
+                message_text = msg["interactive"]["list_reply"]["id"]
+
+            else:
+                # logger.warning("Unsupported WhatsApp message: %s", msg)
+                return JSONResponse({"status": "ignored"})
             
         except Exception:
             raise HTTPException(400, "Malformed webhook payload")
