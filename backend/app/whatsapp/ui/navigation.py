@@ -1,33 +1,59 @@
-# app\whatsapp\ui\navigation.py
-from .response import Button
+# app/whatsapp/ui/navigation.py
 
-
-MENU = Button(
-    id="menu",
-    title="🏠 Menu"
-)
-
-BACK = Button(
-    id="back",
-    title="⬅ Back"
-)
-
-CANCEL = Button(
-    id="cancel",
-    title="❌ Cancel"
+from app.whatsapp.models.response import Button
+from app.whatsapp.ui.builder import UI
+from app.whatsapp.ui.ids import (
+    NavigationId,
+    ConfirmId,
 )
 
 
-def menu_cancel():
-    return [MENU, CANCEL]
+class Navigation:
 
+    @staticmethod
+    def menu() -> Button:
+        return UI.button(
+            NavigationId.MENU,
+            "🏠 Main Menu",
+        )
 
-def back_menu():
-    return [BACK, MENU]
+    @staticmethod
+    def back() -> Button:
+        return UI.button(
+            NavigationId.BACK,
+            "⬅️ Back",
+        )
 
+    @staticmethod
+    def cancel() -> Button:
+        return UI.button(
+            NavigationId.CANCEL,
+            "❌ Cancel",
+        )
 
-def confirm_buttons():
-    return [
-        Button("yes", "✅ Save"),
-        Button("no", "❌ Cancel")
-    ]
+    @staticmethod
+    def back_menu() -> list[Button]:
+        return [
+            Navigation.back(),
+            Navigation.menu(),
+        ]
+
+    @staticmethod
+    def menu_cancel() -> list[Button]:
+        return [
+            Navigation.menu(),
+            Navigation.cancel(),
+        ]
+
+    @staticmethod
+    def confirm() -> list[Button]:
+        return [
+            UI.button(
+                ConfirmId.YES,
+                "✅ Yes",
+            ),
+            UI.button(
+                ConfirmId.NO,
+                "❌ No",
+            ),
+        ]

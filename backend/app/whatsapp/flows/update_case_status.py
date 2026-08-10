@@ -2,7 +2,10 @@
 
 from app.dtos.cases_dto import CaseEdit
 from app.services.cases_service import CasesService
-from app.whatsapp.ui.response import ResponseType, WhatsAppResponse
+from app.whatsapp.models.response import (
+    ResponseType,
+    WhatsAppResponse,
+)
 from app.whatsapp.wrefm_cache import wrefm_cache_instance
 from app.whatsapp.session_store import set, clear, set_search_results, pick_search_result
 from app.whatsapp.formatter import (

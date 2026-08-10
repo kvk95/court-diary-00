@@ -68,8 +68,8 @@ class WhatsAppController(BaseController):
             message_text = ""
 
             # Plain text message
-            if "text" in msg:
-                message_text = msg["text"]["body"]
+            if msg.get("type") == "text":
+                message_text = msg.get("text", {}).get("body", "").strip()
 
             # Reply Button
             elif "interactive" in msg and msg["interactive"]["type"] == "button_reply":

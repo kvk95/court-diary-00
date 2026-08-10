@@ -6,7 +6,10 @@ from app.dtos.cases_dto import CaseCreate, CourtItem
 from app.services.cases_service import CasesService
 from app.whatsapp.session_store import set, clear
 from app.whatsapp.formatter import format_court_selection, format_case_confirmation, format_case_created
-from app.whatsapp.ui.response import ResponseType, WhatsAppResponse
+from app.whatsapp.models.response import (
+    ResponseType,
+    WhatsAppResponse,
+)
 
 
 class AddCaseSteps:

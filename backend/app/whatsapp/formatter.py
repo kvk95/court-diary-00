@@ -1,11 +1,11 @@
 # app/whatsapp/formatter.py
 
 from app.dtos.cases_dto import CourtItem
-from app.whatsapp.ui.response import (
-    WhatsAppResponse,
-    ResponseType,
-    ListSection,
+from app.whatsapp.models.response import (
     ListRow,
+    ListSection,
+    ResponseType,
+    WhatsAppResponse,
 )
 
 

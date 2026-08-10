@@ -2,7 +2,9 @@
 
 from typing import Callable, Awaitable
 
-from app.whatsapp.ui.response import WhatsAppResponse
+from app.whatsapp.models.response import (
+    WhatsAppResponse,
+)
 
 FlowHandler = Callable[..., Awaitable[WhatsAppResponse]]
 

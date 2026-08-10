@@ -10,7 +10,10 @@ from app.whatsapp.formatter import (
     format_hearing_confirmation,
     format_hearing_created,
 )
-from app.whatsapp.ui.response import ResponseType, WhatsAppResponse
+from app.whatsapp.models.response import (
+    ResponseType,
+    WhatsAppResponse,
+)
 
 
 class AddHearingSteps:

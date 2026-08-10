@@ -3,7 +3,10 @@
 from app.services.cases_service import CasesService
 from app.whatsapp.session_store import set, clear, set_search_results, pick_search_result
 from app.whatsapp.formatter import format_case_search_results, format_case_detail
-from app.whatsapp.ui.response import ResponseType, WhatsAppResponse
+from app.whatsapp.models.response import (
+    ResponseType,
+    WhatsAppResponse,
+)
 
 
 class SearchCaseSteps:

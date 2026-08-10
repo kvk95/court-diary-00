@@ -3,7 +3,10 @@
 from app.services.cases_service import CasesService
 from app.whatsapp.session_store import set, clear
 from app.whatsapp.formatter import format_case_detail, format_cases_page
-from app.whatsapp.ui.response import ResponseType, WhatsAppResponse
+from app.whatsapp.models.response import (
+    ResponseType,
+    WhatsAppResponse,
+)
 
 PAGE_SIZE = 5
 

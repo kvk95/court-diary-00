@@ -3,7 +3,9 @@
 from app.dtos.oauth_dtos import CurrentUserContext
 from app.services.dashboard_service import DashboardService
 from app.whatsapp.formatter import format_dashboard
-from app.whatsapp.ui.response import WhatsAppResponse
+from app.whatsapp.models.response import (
+    WhatsAppResponse,
+)
 
 
 async def handle_dashboard(dashboard_service: DashboardService,current_user: CurrentUserContext) -> WhatsAppResponse:
