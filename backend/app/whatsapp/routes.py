@@ -2,6 +2,7 @@
 
 import logging
 
+from app.whatsapp.handlers.static_menu_handler import StaticMenuHandler
 from app.whatsapp.router import Router
 from app.whatsapp.handlers.case_search import CaseSearchHandler
 from app.whatsapp.handlers.note import AddNoteHandler
@@ -16,7 +17,7 @@ def register_routes() -> None:
     # Main Menu
     Router.register(
         MenuId.CASES,
-        Menus.cases,
+        StaticMenuHandler(Menus.cases),
     )
 
     Router.register(
