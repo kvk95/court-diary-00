@@ -18,6 +18,7 @@ from app.whatsapp.models.response import (
     ResponseType,
     WhatsAppResponse,
 )
+from app.whatsapp.ui.ids import NavigationId
 from app.whatsapp.ui.menus import Menus
 
 __import__("app.whatsapp.flows") # — executes flows/__init__.py → registers all flows
@@ -31,7 +32,16 @@ from app.whatsapp.flows.dashboard import handle_dashboard
 logger = logging.getLogger(__name__)
 logger.info(f"FLOW_REGISTRY: {list(FLOW_REGISTRY.keys())}")
 
-_GLOBAL_COMMANDS = {"menu", "0", "cancel", "quit", "exit"}
+_GLOBAL_COMMANDS = {
+    "menu", 
+    "0", 
+    "cancel", 
+    "quit", 
+    "exit",
+    
+    # WhatsApp navigation IDs
+    NavigationId.MENU,
+    NavigationId.CANCEL,}
 
 
 class WhatsAppService(BaseSecuredService):
