@@ -18,6 +18,8 @@ from app.middleware.exception_handler import add_exception_handlers
 from app.startup.scheduler import start_scheduler
 from app.utils.logging_framework.queue_manager import get_queue_manager
 from app.utils.logging_framework.sqlalchemy_listeners import attach_listeners
+
+from app.whatsapp.routes import register_routes
 from app.whatsapp.wrefm_cache import wrefm_cache_instance
 
 logging.basicConfig(
@@ -89,6 +91,7 @@ if settings.APP_ENV != "development":
 
 app.add_middleware(RequestContextMiddleware)
 add_exception_handlers(app=app)
+register_routes()
 
 app.include_router(api_router)
 
