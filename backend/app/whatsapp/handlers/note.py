@@ -7,8 +7,9 @@ from typing import Any
 from app.dtos.cases_dto import CaseNoteCreate
 from app.services.cases_service import CasesService
 
+from app.whatsapp.flows.add_note import AddNoteSteps
 from app.whatsapp.handlers.base import BaseHandler
-from app.whatsapp.models.response import WhatsAppResponse
+from app.whatsapp.models.response import ResponseType, WhatsAppResponse
 from app.whatsapp.models.session import WhatsAppSession
 from app.whatsapp.session_store import (
     clear,
@@ -18,7 +19,7 @@ from app.whatsapp.session_store import (
 )
 
 from app.whatsapp.ui.builder import UI
-from app.whatsapp.ui.ids import NoteId
+from app.whatsapp.ui.ids import ConfirmId, NoteId
 from app.whatsapp.ui.navigation import Navigation
 
 from app.whatsapp.formatter import (
@@ -171,15 +172,23 @@ class AddNoteHandler(BaseHandler):
                 note_text,
             )
 
-        if step == self.CONFIRM:
+        if step == AddNoteSteps.CONFIRM:
 
-            if message.strip().lower() not in {"yes", "y"}:
+            logger.info("CONFIRM message=%s", message)
 
+            if message == ConfirmId.NO:
                 clear(phone)
 
-                return UI.text(
-                    "❌ Cancelled.\n\n"
-                    "Type MENU to return to the Main Menu."
+                return WhatsAppResponse(
+                    response_type=ResponseType.TEXT,
+                    text="❌ Note cancelled.",
+                )
+
+            if message != ConfirmId.YES:
+                return WhatsAppResponse(
+                    response_type=ResponseType.TEXT,
+                    text="Please choose ✅ Yes or ❌ No.",
+                    buttons=Navigation.confirm(),
                 )
 
             payload = CaseNoteCreate(
@@ -188,17 +197,13 @@ class AddNoteHandler(BaseHandler):
                 private_ind=False,
             )
 
-            await cases_service.case_notes_add(
-                payload=payload,
-            )
+            await cases_service.case_notes_add(payload=payload)
 
             case_number = data["case_number"]
 
             clear(phone)
 
-            return format_note_created(
-                case_number,
-            )
+            return format_note_created(case_number)
 
         clear(phone)
 

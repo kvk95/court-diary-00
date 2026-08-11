@@ -7,6 +7,7 @@ from app.whatsapp.models.response import (
     ResponseType,
     WhatsAppResponse,
 )
+from app.whatsapp.ui.navigation import Navigation
 
 
 # ── Main Menu ─────────────────────────────────────────────────────────────────
@@ -264,15 +265,21 @@ def format_hearing_created(case_number: str, hearing_date) -> WhatsAppResponse:
 
 # ── Add Note ──────────────────────────────────────────────────────────────────
 
-def format_note_confirmation(case_number: str, note_text: str) -> WhatsAppResponse:
-    preview = note_text[:100] + ("..." if len(note_text) > 100 else "")
-    msg = (
-        "📝 *Confirm Note*\n\n"
-        f"Case: {case_number}\n"
-        f"Note: {preview}\n\n"
-        "Reply *YES* to save or *NO* to cancel"
+def format_note_confirmation(
+    case_number: str,
+    note_text: str,
+) -> WhatsAppResponse:
+
+    return WhatsAppResponse(
+        response_type=ResponseType.BUTTONS,
+        text=(
+            f"📝 Confirm Note\n\n"
+            f"Case: {case_number}\n"
+            f"Note: {note_text}\n\n"
+            f"Save this note?"
+        ),
+        buttons=Navigation.confirm(),
     )
-    return WhatsAppResponse(response_type=ResponseType.TEXT, text=msg)
 
 
 def format_note_created(case_number: str) -> WhatsAppResponse:

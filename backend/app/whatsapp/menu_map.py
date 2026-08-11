@@ -19,8 +19,8 @@ MENU_MAP = {
     "6": "add_hearing",
     "menu_add_hearing": "add_hearing",
 
-    "7": "add_note",
-    "menu_add_note": "add_note",
+    # "7": "add_note",
+    # "menu_add_note": "add_note",
 
     "8": "update_status",
     "menu_update_status": "update_status",
