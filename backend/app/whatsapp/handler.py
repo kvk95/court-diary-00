@@ -421,13 +421,30 @@ class WhatsAppService(BaseSecuredService):
         }
 
         try:
+            logger.info(
+                "📤 WhatsApp LIST payload: %s",
+                payload,
+            )
             async with httpx.AsyncClient(timeout=10) as client:
                 r = await client.post(
                     self.api_url,
                     headers=headers,
                     json=payload
                 )
+
+                logger.info(
+                    "📤 WhatsApp LIST response: %s %s",
+                    r.status_code,
+                    r.text,
+                )
+
                 r.raise_for_status()
+
+                logger.info(
+                    "✅ Sent WhatsApp LIST to %s",
+                    to_phone,
+                )
+                
                 return True
 
         except Exception:

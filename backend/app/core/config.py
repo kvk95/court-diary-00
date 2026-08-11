@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from typing import Optional, Sequence
 from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -26,6 +27,7 @@ class Settings(BaseSettings):
     # -------------------------------------------------------------------------
     APP_PORT: int = 5000
     APP_ENV: str = "development"  # development | staging | production
+    LOG_LEVEL: str = "INFO"
 
     # -------------------------------------------------------------------------
     # Project Metadata
@@ -202,6 +204,14 @@ class Settings(BaseSettings):
 
     def model_post_init(self, __context):
         # Runs AFTER env vars are loaded
+        logging.basicConfig(
+            level=getattr(
+                logging,
+                self.LOG_LEVEL.upper(),
+                logging.INFO,
+            ),
+            format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+        )
         if self.APP_ENV != "development":
             self.DOCS_URL = None
             self.REDOC_URL = None

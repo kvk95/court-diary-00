@@ -120,7 +120,7 @@ def run():
         host="0.0.0.0",
         port=settings.APP_PORT,
         reload=False,  # we'll handle reload via command
-        log_level="info",
+        log_level=settings.LOG_LEVEL,
     )
 
 
