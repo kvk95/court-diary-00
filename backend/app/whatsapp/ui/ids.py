@@ -47,3 +47,6 @@ class CaseActionId:
     UPDATE_STATUS = "case_action:update_status"
     DOCUMENTS = "case_action:documents"
     HISTORY = "case_action:history"
+
+class CaseSearchId:
+    RESULT_PREFIX = "case_search:result:"

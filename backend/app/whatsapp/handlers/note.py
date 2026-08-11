@@ -7,7 +7,6 @@ from typing import Any
 from app.dtos.cases_dto import CaseNoteCreate
 from app.services.cases_service import CasesService
 
-from app.whatsapp.flows.add_note import AddNoteSteps
 from app.whatsapp.handlers.base import BaseHandler
 from app.whatsapp.models.response import ResponseType, WhatsAppResponse
 from app.whatsapp.models.session import WhatsAppSession
@@ -172,7 +171,7 @@ class AddNoteHandler(BaseHandler):
                 note_text,
             )
 
-        if step == AddNoteSteps.CONFIRM:
+        if step == self.CONFIRM:
 
             logger.info("CONFIRM message=%s", message)
 

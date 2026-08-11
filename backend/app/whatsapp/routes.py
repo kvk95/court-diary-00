@@ -3,8 +3,9 @@
 import logging
 
 from app.whatsapp.router import Router
+from app.whatsapp.handlers.case_search import CaseSearchHandler
 from app.whatsapp.handlers.note import AddNoteHandler
-from app.whatsapp.ui.ids import MenuId, NoteId
+from app.whatsapp.ui.ids import CaseId, MenuId, NoteId
 from app.whatsapp.ui.menus import Menus
 
 logger = logging.getLogger(__name__)
@@ -16,6 +17,11 @@ def register_routes() -> None:
     Router.register(
         MenuId.CASES,
         Menus.cases,
+    )
+
+    Router.register(
+        CaseId.SEARCH,
+        CaseSearchHandler(),
     )
 
     Router.register(
