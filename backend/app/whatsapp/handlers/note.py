@@ -180,8 +180,11 @@ class AddNoteHandler(BaseHandler):
                 clear(phone)
 
                 return WhatsAppResponse(
-                    response_type=ResponseType.TEXT,
+                    response_type=ResponseType.BUTTONS,
                     text="❌ Note cancelled.",
+                    buttons=[
+                        Navigation.menu(),
+                    ],
                 )
 
             if message != ConfirmId.YES:

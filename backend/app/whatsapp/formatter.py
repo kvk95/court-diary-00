@@ -284,8 +284,11 @@ def format_note_confirmation(
 
 def format_note_created(case_number: str) -> WhatsAppResponse:
     return WhatsAppResponse(
-        response_type=ResponseType.TEXT,
-        text=f"✅ Note saved for *{case_number}*"
+        response_type=ResponseType.BUTTONS,
+        text=f"✅ Note saved for *{case_number}*",
+        buttons=[
+            Navigation.menu(),
+        ],
     )
 
 
