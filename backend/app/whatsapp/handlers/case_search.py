@@ -25,6 +25,7 @@ class CaseSearchHandler(BaseHandler):
 
     QUERY = "query"
     RESULTS = "results"
+    DETAIL = "detail"
 
     async def start(
         self,
@@ -152,9 +153,7 @@ class CaseSearchHandler(BaseHandler):
             UI.row(
                 row_id=f"{CaseSearchId.RESULT_PREFIX}{c.case_id}",
                 title=c.case_number,
-                description=(
-                    f"{c.petitioner} vs {c.respondent}"
-                ),
+                description=f"{c.petitioner} vs {c.respondent}",
             )
             for c in results
         ]
@@ -165,13 +164,8 @@ class CaseSearchHandler(BaseHandler):
         )
 
         return UI.list(
-            text=(
-                "🔍 *Search Results*\n\n"
-                f"Found {len(results)} "
-                f"{'case' if len(results) == 1 else 'cases'} "
-                f"for *{query}*"
-            ),
-            button_text="View Cases",
+            text="🔍 Select a case",
+            button_text="Select Case",
             sections=[section],
         )
 
@@ -221,7 +215,7 @@ class CaseSearchHandler(BaseHandler):
         session.context.case_id = case.case_id
         session.context.case_number = case.case_number
 
-        clear(phone)
+        session.step = self.DETAIL
 
         return self._format_case_detail(case)
 
