@@ -15,6 +15,8 @@ from app.whatsapp.menu_map import MENU_MAP
 from app.whatsapp.session_store import get, clear
 from app.whatsapp.router import Router
 from app.whatsapp.models.response import (
+    ListRow,
+    ListSection,
     ResponseType,
     WhatsAppResponse,
 )
@@ -368,17 +370,41 @@ class WhatsAppService(BaseSecuredService):
                 return await self.send_buttons(to_phone, response)
 
             case ResponseType.LIST:
-                # Lists have their own row limit and a separate CTA. Send the
-                # list unchanged, followed by a dedicated Main Menu button.
-                sent = await self.send_list(to_phone, response)
-                if not sent:
-                    return False
-                return await self.send_buttons(
+                # Put Main Menu inside the list itself instead of sending a
+                # second "Need to leave this screen?" message. WhatsApp allows
+                # at most 10 rows across all sections. If the list is already
+                # full, keep every business choice and show a typed MENU hint.
+                sections = [
+                    ListSection(title=section.title, rows=list(section.rows))
+                    for section in response.sections
+                ]
+                row_count = sum(len(section.rows) for section in sections)
+
+                if row_count < 10:
+                    menu_row = ListRow(
+                        id=NavigationId.MENU,
+                        title="🏠 Main Menu",
+                        description="Return to the main menu",
+                    )
+                    if sections:
+                        sections[-1].rows.append(menu_row)
+                    else:
+                        sections.append(
+                            ListSection(title="Navigation", rows=[menu_row])
+                        )
+                    list_text = response.text
+                else:
+                    list_text = (
+                        f"{response.text}\n\nType MENU at any time to return to the main menu."
+                    )
+
+                return await self.send_list(
                     to_phone,
                     WhatsAppResponse(
-                        response_type=ResponseType.BUTTONS,
-                        text="Need to leave this screen?",
-                        buttons=[menu_button],
+                        response_type=ResponseType.LIST,
+                        text=list_text,
+                        button_text=response.button_text,
+                        sections=sections,
                     ),
                 )
 
