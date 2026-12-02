@@ -1,7 +1,7 @@
 # app/whatsapp/flows/list_cases.py
 
 from app.services.cases_service import CasesService
-from app.whatsapp.session_store import set, clear
+from app.whatsapp.session_store import set, get, clear
 from app.whatsapp.formatter import format_case_detail, format_cases_page
 from app.whatsapp.models.response import (
     ResponseType,
@@ -28,6 +28,9 @@ async def start_list_cases(phone: str, cases_service=None) -> WhatsAppResponse:
         "records":     [],
     }
     set(phone, session)
+    # `set()` normalises legacy dictionaries into WhatsAppSession. Continue
+    # with the stored object so paging updates persist across messages.
+    session = get(phone) or session
 
     if cases_service is None:
         # Fallback: shouldn't happen in normal flow, but avoid a crash

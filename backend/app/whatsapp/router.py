@@ -65,15 +65,3 @@ class Router:
     def routes(cls) -> dict[str, Any]:
         return dict(cls._routes)
 
-from app.whatsapp.router import Router
-
-from app.whatsapp.handlers.note import AddNoteHandler
-from app.whatsapp.ui.ids import NoteId
-
-
-def register_routes() -> None:
-
-    Router.register(
-        NoteId.ADD,
-        AddNoteHandler(),
-    )

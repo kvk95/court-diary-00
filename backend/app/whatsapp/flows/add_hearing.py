@@ -104,7 +104,7 @@ async def handle_add_hearing(
         purpose_menu = wrefm_cache_instance.format_hearing_purpose_menu()
         if purpose_menu:
             session["step"] = AddHearingSteps.PURPOSE
-            WhatsAppResponse(response_type=ResponseType.TEXT, text=purpose_menu)
+            return WhatsAppResponse(response_type=ResponseType.TEXT, text=purpose_menu)
         else:
             # No purposes loaded — skip to confirm
             session["step"] = AddHearingSteps.CONFIRM

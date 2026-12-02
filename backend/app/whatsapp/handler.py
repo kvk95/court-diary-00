@@ -18,7 +18,9 @@ from app.whatsapp.models.response import (
     ResponseType,
     WhatsAppResponse,
 )
-from app.whatsapp.ui.ids import NavigationId
+from app.whatsapp.ui.ids import (
+    NavigationId, CaseId, HearingId, DashboardId, NoteId,
+)
 from app.whatsapp.ui.menus import Menus
 
 __import__("app.whatsapp.flows") # — executes flows/__init__.py → registers all flows
@@ -42,6 +44,36 @@ _GLOBAL_COMMANDS = {
     # WhatsApp navigation IDs
     NavigationId.MENU,
     NavigationId.CANCEL,}
+
+# Explicit menu selections must interrupt an in-progress workflow. The values
+# are legacy flow registry names or quick-action identifiers.
+MENU_FLOW_ACTIONS = {
+    CaseId.ADD: "add_case",
+    CaseId.LIST: "list_cases",
+    CaseId.UPDATE_STATUS: "update_case_status",
+    HearingId.ADD: "add_hearing",
+}
+
+MENU_QUICK_ACTIONS = {
+    HearingId.TODAY: "today",
+    HearingId.MONTH: "month",
+    HearingId.UPCOMING: "upcoming",
+    DashboardId.HOME: "dashboard",
+    # IDs emitted by the older formatter are retained during migration.
+    "menu_today": "today",
+    "menu_month": "month",
+    "menu_upcoming": "upcoming",
+    "menu_dashboard": "dashboard",
+}
+
+LEGACY_ROUTE_ALIASES = {
+    "menu_add_case": CaseId.ADD,
+    "menu_search_case": CaseId.SEARCH,
+    "menu_list_cases": CaseId.LIST,
+    "menu_update_status": CaseId.UPDATE_STATUS,
+    "menu_add_hearing": HearingId.ADD,
+    "menu_add_note": NoteId.ADD,
+}
 
 
 class WhatsAppService(BaseSecuredService):
@@ -130,8 +162,58 @@ class WhatsAppService(BaseSecuredService):
 
             return Menus.main()
 
+        if msg_lower in ("help", NavigationId.HELP):
+            return WhatsAppResponse(
+                response_type=ResponseType.TEXT,
+                text=(
+                    "ℹ️ You can type MENU to return to the main menu, "
+                    "CANCEL to stop the current task, or BACK where the "
+                    "current workflow supports it. Follow the prompt for "
+                    "the information requested at each step."
+                ),
+            )
+
         # ─────────────────────────────────────────────
-        # 2. Check active session
+        # 2. Explicit menu selections interrupt active workflows.
+        # Interactive response IDs contain a colon, while ordinary workflow
+        # answers (including numeric case selections) do not match these IDs.
+        # ─────────────────────────────────────────────
+
+        action_id = LEGACY_ROUTE_ALIASES.get(msg_lower, msg)
+
+        if action_id in MENU_FLOW_ACTIONS:
+            clear(phone)
+            flow_name = MENU_FLOW_ACTIONS[action_id]
+            starter = START_REGISTRY.get(flow_name)
+            if starter:
+                return await starter(phone, cases_service=self.cases_service)
+            logger.error("No start handler registered for menu action %s", msg)
+            return Menus.main()
+
+        if action_id in MENU_QUICK_ACTIONS:
+            clear(phone)
+            action = MENU_QUICK_ACTIONS[action_id]
+            if action == "today":
+                return await handle_today_hearings(self.calendar_service)
+            if action == "month":
+                return await handle_month_hearings(self.calendar_service)
+            if action == "upcoming":
+                return await handle_upcoming_hearings(self.calendar_service)
+            if action == "dashboard":
+                return await handle_dashboard(self.dashboard_service, self.current_user)
+
+        # Explicitly registered new-style routes also take precedence over
+        # the currently active workflow (e.g. Cases menu, Hearings menu).
+        explicit_route = Router.resolve(action_id)
+        if explicit_route:
+            clear(phone)
+            return await explicit_route.start(
+                phone=phone,
+                cases_service=self.cases_service,
+            )
+
+        # ─────────────────────────────────────────────
+        # 3. Check active session
         # ─────────────────────────────────────────────
 
         session = get(phone)

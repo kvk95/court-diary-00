@@ -12,29 +12,47 @@ class CaseContext:
 
 @dataclass
 class WhatsAppSession:
-    """
-    Conversation state for one WhatsApp user.
-
-    This is intentionally independent of the storage mechanism.
-
-    Today:
-        in-memory session_store
-
-    Later:
-        Redis / database
-    """
+    """Conversation state with temporary dict-style compatibility for legacy flows."""
 
     handler: str | None = None
     step: str | None = None
+    context: CaseContext = field(default_factory=CaseContext)
+    data: dict[str, Any] = field(default_factory=dict)
+    search_results: list[dict[str, Any]] = field(default_factory=list)
+    # Legacy flow metadata (courts, page, records, total_pages, etc.).
+    legacy_data: dict[str, Any] = field(default_factory=dict)
 
-    context: CaseContext = field(
-        default_factory=CaseContext
-    )
+    def __getitem__(self, key: str) -> Any:
+        if key in ("handler", "flow"):
+            return self.handler
+        if key == "step":
+            return self.step
+        if key == "data":
+            return self.data
+        if key == "search_results":
+            return self.search_results
+        if key in self.legacy_data:
+            return self.legacy_data[key]
+        raise KeyError(key)
 
-    data: dict[str, Any] = field(
-        default_factory=dict
-    )
+    def __setitem__(self, key: str, value: Any) -> None:
+        if key in ("handler", "flow"):
+            self.handler = value
+        elif key == "step":
+            self.step = value
+        elif key == "data":
+            self.data = value
+        elif key == "search_results":
+            self.search_results = value
+        else:
+            self.legacy_data[key] = value
 
-    search_results: list[dict[str, Any]] = field(
-        default_factory=list
-    )
+    def get(self, key: str, default: Any = None) -> Any:
+        try:
+            return self[key]
+        except KeyError:
+            return default
+
+    def update(self, values: dict[str, Any]) -> None:
+        for key, value in values.items():
+            self[key] = value

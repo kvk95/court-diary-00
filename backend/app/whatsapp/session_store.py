@@ -73,11 +73,15 @@ def set(
         # This allows existing flows to continue working while
         # we migrate them one by one.
 
+        known_keys = {"handler", "flow", "step", "data", "search_results"}
+        legacy_data = {key: value for key, value in session.items() if key not in known_keys}
+
         _sessions[phone] = WhatsAppSession(
             handler=session.get("handler") or session.get("flow"),
             step=session.get("step"),
             data=session.get("data", {}),
             search_results=session.get("search_results", []),
+            legacy_data=legacy_data,
         )
 
     else:

@@ -6,24 +6,20 @@ from app.whatsapp.ui.ids import (
     HearingId,
     NoteId,
     DashboardId,
+    NavigationId,
 )
 
 
 class Menus:
+    """WhatsApp menu definitions for NyaDesk."""
 
     @staticmethod
     def main() -> WhatsAppResponse:
-        """
-        Main NyaDesk menu.
-
-        WhatsApp List Messages support a maximum of 10 rows,
-        so the current 10-item NyaDesk menu fits in one section.
-        """
-
+        """Main menu: five user-intent categories/actions."""
         return UI.list(
             text=(
                 "👋 *NyaDesk*\n\n"
-                "Choose an option:"
+                "Welcome! What would you like to do?"
             ),
             button_text="Open Menu",
             sections=[
@@ -32,53 +28,28 @@ class Menus:
                     [
                         UI.row(
                             MenuId.CASES,
-                            "📂 Cases",
-                            "Case management",
+                            "📂 Case Management",
+                            "Search, add, browse and update cases",
                         ),
                         UI.row(
                             MenuId.HEARINGS,
-                            "📅 Today's Hearings",
-                            "View today's hearings",
+                            "📅 Hearings",
+                            "Today, upcoming, monthly and add hearing",
                         ),
                         UI.row(
-                            HearingId.MONTH,
-                            "📆 This Month's Hearings",
-                            "View this month's hearings",
-                        ),
-                        UI.row(
-                            HearingId.UPCOMING,
-                            "⏳ Upcoming Hearings",
-                            "View upcoming hearings",
-                        ),
-                        UI.row(
-                            CaseId.SEARCH,
-                            "🔍 Search Case",
-                            "Find a case",
-                        ),
-                        UI.row(
-                            HearingId.ADD,
-                            "➕ Add Hearing",
-                            "Add a new hearing",
-                        ),
-                        UI.row(
-                            NoteId.ADD,
-                            "📝 Add Note",
-                            "Add a case note",
-                        ),
-                        UI.row(
-                            CaseId.UPDATE_STATUS,
-                            "🔄 Update Case Status",
-                            "Update case status",
+                            MenuId.NOTES,
+                            "📝 Case Notes",
+                            "Add a note to a case",
                         ),
                         UI.row(
                             DashboardId.HOME,
                             "📊 Dashboard",
-                            "View dashboard",
+                            "View case and hearing summary",
                         ),
                         UI.row(
-                            CaseId.LIST,
-                            "📋 List All Cases",
-                            "View all cases",
+                            CaseId.SEARCH,
+                            "🔎 Quick Search",
+                            "Find a case quickly",
                         ),
                     ],
                 )
@@ -87,11 +58,10 @@ class Menus:
 
     @staticmethod
     def cases() -> WhatsAppResponse:
-
         return UI.list(
             text=(
                 "📂 *Case Management*\n\n"
-                "Choose an option:"
+                "Select an action:"
             ),
             button_text="Case Menu",
             sections=[
@@ -100,23 +70,28 @@ class Menus:
                     [
                         UI.row(
                             CaseId.ADD,
-                            "➕ Add Case",
+                            "➕ Add New Case",
                             "Create a new case",
                         ),
                         UI.row(
                             CaseId.SEARCH,
                             "🔍 Search Case",
-                            "Find a case",
+                            "Find by case number or party name",
                         ),
                         UI.row(
                             CaseId.LIST,
-                            "📋 List All Cases",
-                            "View all cases",
+                            "📋 Browse All Cases",
+                            "Browse cases with pagination",
                         ),
                         UI.row(
                             CaseId.UPDATE_STATUS,
-                            "🔄 Update Status",
-                            "Change case status",
+                            "🔄 Update Case Status",
+                            "Change a case status",
+                        ),
+                        UI.row(
+                            NavigationId.MENU,
+                            "🏠 Main Menu",
+                            "Return to the main menu",
                         ),
                     ],
                 )
@@ -125,11 +100,10 @@ class Menus:
 
     @staticmethod
     def hearings() -> WhatsAppResponse:
-
         return UI.list(
             text=(
                 "📅 *Hearings*\n\n"
-                "Choose an option:"
+                "Manage your hearing schedule:"
             ),
             button_text="Hearing Menu",
             sections=[
@@ -137,24 +111,56 @@ class Menus:
                     "Hearings",
                     [
                         UI.row(
-                            HearingId.ADD,
-                            "➕ Add Hearing",
-                            "Add a hearing",
-                        ),
-                        UI.row(
                             HearingId.TODAY,
                             "📅 Today's Hearings",
-                            "Today's hearings",
-                        ),
-                        UI.row(
-                            HearingId.MONTH,
-                            "📆 This Month",
-                            "This month's hearings",
+                            "View today's schedule",
                         ),
                         UI.row(
                             HearingId.UPCOMING,
-                            "⏳ Upcoming",
-                            "Upcoming hearings",
+                            "⏳ Upcoming Hearings",
+                            "View future hearings",
+                        ),
+                        UI.row(
+                            HearingId.MONTH,
+                            "📆 This Month's Hearings",
+                            "View monthly schedule",
+                        ),
+                        UI.row(
+                            HearingId.ADD,
+                            "➕ Add Hearing",
+                            "Schedule a hearing for a case",
+                        ),
+                        UI.row(
+                            NavigationId.MENU,
+                            "🏠 Main Menu",
+                            "Return to the main menu",
+                        ),
+                    ],
+                )
+            ],
+        )
+
+    @staticmethod
+    def notes() -> WhatsAppResponse:
+        return UI.list(
+            text=(
+                "📝 *Case Notes*\n\n"
+                "Manage notes for your cases:"
+            ),
+            button_text="Notes Menu",
+            sections=[
+                UI.section(
+                    "Case Notes",
+                    [
+                        UI.row(
+                            NoteId.ADD,
+                            "➕ Add Note",
+                            "Add a note to a case",
+                        ),
+                        UI.row(
+                            NavigationId.MENU,
+                            "🏠 Main Menu",
+                            "Return to the main menu",
                         ),
                     ],
                 )

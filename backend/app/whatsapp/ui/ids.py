@@ -3,6 +3,7 @@
 class MenuId:
     CASES = "menu:cases"
     HEARINGS = "menu:hearings"
+    NOTES = "menu:notes"
     REPORTS = "menu:reports"
     UTILITIES = "menu:utilities"
 
@@ -33,6 +34,7 @@ class NavigationId:
     MENU = "nav:menu"
     BACK = "nav:back"
     CANCEL = "nav:cancel"
+    HELP = "nav:help"
 
 
 class ConfirmId:
