@@ -15,14 +15,11 @@ from app.whatsapp.menu_map import MENU_MAP
 from app.whatsapp.session_store import get, clear
 from app.whatsapp.router import Router
 from app.whatsapp.models.response import (
-    ListRow,
-    ListSection,
     ResponseType,
     WhatsAppResponse,
 )
 from app.whatsapp.ui.ids import NavigationId
 from app.whatsapp.ui.menus import Menus
-from app.whatsapp.ui.navigation import Navigation
 
 __import__("app.whatsapp.flows") # — executes flows/__init__.py → registers all flows
 
@@ -134,7 +131,35 @@ class WhatsAppService(BaseSecuredService):
             return Menus.main()
 
         # ─────────────────────────────────────────────
-        # 2. Check active session
+        # 2. Explicit interactive routes take priority over
+        #    an existing workflow session.
+        #
+        # WhatsApp list/button replies contain the row ID (for
+        # example, menu:cases), not the visible title. If an old
+        # session is checked first, it can consume that ID as
+        # workflow input and the selected menu appears to do nothing.
+        # ─────────────────────────────────────────────
+
+        explicit_route = Router.resolve(msg)
+        if explicit_route:
+            logger.info(
+                "EXPLICIT ROUTE phone=%s route=%s handler=%s",
+                phone,
+                msg,
+                explicit_route.__class__.__name__,
+            )
+            clear(phone)
+            try:
+                return await explicit_route.start(
+                    phone=phone,
+                    cases_service=self.cases_service,
+                )
+            except Exception:
+                logger.exception("Explicit WhatsApp route crashed: %s", msg)
+                raise
+
+        # ─────────────────────────────────────────────
+        # 3. Check active session
         # ─────────────────────────────────────────────
 
         session = get(phone)
@@ -220,33 +245,6 @@ class WhatsAppService(BaseSecuredService):
             return Menus.main()
 
         # ─────────────────────────────────────────────
-        # 3. NEW ROUTER
-        # ─────────────────────────────────────────────
-
-        route = Router.resolve(msg)
-
-        if route:
-
-            logger.info(
-                "NEW ROUTE=%s HANDLER=%s",
-                msg,
-                route.__class__.__name__,
-            )
-
-            try:
-                return await route.start(
-                    phone=phone,
-                    cases_service=self.cases_service,
-                )
-
-            except Exception:
-                logger.exception(
-                    "New route crashed: %s",
-                    msg,
-                )
-                raise
-
-        # ─────────────────────────────────────────────
         # 4. Legacy menu handling
         # ─────────────────────────────────────────────
 
@@ -322,90 +320,24 @@ class WhatsAppService(BaseSecuredService):
         response: WhatsAppResponse,
     ) -> bool:
 
-        # Every interactive step should offer a visible route back to the
-        # main menu. Keep this at the outbound boundary so legacy and new
-        # handlers receive the same behaviour without changing each flow.
-        menu_button = Navigation.menu()
-
         match response.response_type:
 
             case ResponseType.TEXT:
-                # Convert plain-text prompts into a one-button interactive
-                # message. MENU remains available as a typed global command.
-                return await self.send_buttons(
+                return await self.send_text(
                     to_phone,
-                    WhatsAppResponse(
-                        response_type=ResponseType.BUTTONS,
-                        text=response.text,
-                        buttons=[menu_button],
-                    ),
+                    response.text,
                 )
 
             case ResponseType.BUTTONS:
-                buttons = list(response.buttons)
-                if not any(b.id == NavigationId.MENU for b in buttons):
-                    if len(buttons) < 3:
-                        buttons.append(menu_button)
-                        response = WhatsAppResponse(
-                            response_type=ResponseType.BUTTONS,
-                            text=response.text,
-                            buttons=buttons,
-                        )
-                        return await self.send_buttons(to_phone, response)
-
-                    # Preserve all existing choices when the three-button
-                    # WhatsApp limit is already used; send MENU separately.
-                    sent = await self.send_buttons(to_phone, response)
-                    if not sent:
-                        return False
-                    return await self.send_buttons(
-                        to_phone,
-                        WhatsAppResponse(
-                            response_type=ResponseType.BUTTONS,
-                            text="You can return to the main menu at any time.",
-                            buttons=[menu_button],
-                        ),
-                    )
-
-                return await self.send_buttons(to_phone, response)
+                return await self.send_buttons(
+                    to_phone,
+                    response,
+                )
 
             case ResponseType.LIST:
-                # Put Main Menu inside the list itself instead of sending a
-                # second "Need to leave this screen?" message. WhatsApp allows
-                # at most 10 rows across all sections. If the list is already
-                # full, keep every business choice and show a typed MENU hint.
-                sections = [
-                    ListSection(title=section.title, rows=list(section.rows))
-                    for section in response.sections
-                ]
-                row_count = sum(len(section.rows) for section in sections)
-
-                if row_count < 10:
-                    menu_row = ListRow(
-                        id=NavigationId.MENU,
-                        title="🏠 Main Menu",
-                        description="Return to the main menu",
-                    )
-                    if sections:
-                        sections[-1].rows.append(menu_row)
-                    else:
-                        sections.append(
-                            ListSection(title="Navigation", rows=[menu_row])
-                        )
-                    list_text = response.text
-                else:
-                    list_text = (
-                        f"{response.text}\n\nType MENU at any time to return to the main menu."
-                    )
-
                 return await self.send_list(
                     to_phone,
-                    WhatsAppResponse(
-                        response_type=ResponseType.LIST,
-                        text=list_text,
-                        button_text=response.button_text,
-                        sections=sections,
-                    ),
+                    response,
                 )
 
         return False

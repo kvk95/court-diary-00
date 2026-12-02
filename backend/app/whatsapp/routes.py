@@ -30,11 +30,6 @@ def register_routes() -> None:
         StaticMenuHandler(Menus.hearings),
     )
 
-    Router.register(
-        MenuId.NOTES,
-        StaticMenuHandler(Menus.notes),
-    )
-
     # Add Note
     Router.register(
         NoteId.ADD,
